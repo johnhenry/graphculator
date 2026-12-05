@@ -424,7 +424,7 @@ export interface GraphCanvasProps {
   durationCellId?: string;
   /**
    * Starting viewport when this pane's cells aren't already seeded
-   * (mallory#305 bug 2). The global default
+   * (graphculator#305 bug 2). The global default
    * (`DEFAULT_GRAPH_STATE.viewport`, y up to 100) fits the main tab's
    * default `x^2` -- a caller whose `defaultSource` is an amplitude-1
    * trig curve (the Compare tab's sin/cos) must pass a matching viewport
@@ -450,7 +450,7 @@ export function GraphCanvas({
   // Compare tab -- don't collide on tool names: a second registerTool call
   // for an already-taken name throws, caught/console.warn'd by
   // useModelContextTool, silently leaving the second pane un-addressable
-  // (mallory#11's resolution).
+  // (graphculator#11's resolution).
   useCellGraphTools(`graphing_${cellId}`, graph);
   // Pan/zoom (issue #53): `committedViewport` is what curve/region-mask/
   // area sampling reads; `liveViewport` overrides it for a zero-resample
@@ -632,7 +632,7 @@ export function GraphCanvas({
       const url = URL.createObjectURL(new Blob([bytes], { type: mimeType }));
       const a = document.createElement("a");
       a.href = url;
-      a.download = `mallory-export.${exportFormat}`;
+      a.download = `graphculator-export.${exportFormat}`;
       a.click();
       URL.revokeObjectURL(url);
     } catch (e) {

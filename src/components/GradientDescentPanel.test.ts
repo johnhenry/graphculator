@@ -34,7 +34,7 @@ test("descentPathTo3DPoints: an empty path gives an empty point list", () => {
   assert.deepEqual(descentPathTo3DPoints([], 5), []);
 });
 
-test("descentPathTo3DPoints: hand-computed axis mapping (mallory's height f -> Three's y, mallory's y -> Three's z) and time-gated growth", () => {
+test("descentPathTo3DPoints: hand-computed axis mapping (graphculator's height f -> Three's y, graphculator's y -> Three's z) and time-gated growth", () => {
   const path: DescentPoint[] = [
     { x: 0, y: 0, f: 10 },
     { x: 1, y: 2, f: 20 },

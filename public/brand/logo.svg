@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Placeholder graphculator logo. Single source for every derived icon:
+       edit this file, then run `npm run brand:icons`. Keep the first <rect> a
+       solid background fill; the maskable icon reuses its colour. -->
+  <rect width="512" height="512" rx="112" fill="#2563eb"/>
+  <path d="M352 168A132 132 0 1 0 388 256H268" fill="none" stroke="#ffffff" stroke-width="58" stroke-linejoin="round"/>
+</svg>

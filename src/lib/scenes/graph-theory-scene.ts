@@ -1,7 +1,7 @@
 /**
  * Statically-importable ecmanim scene for GraphTheoryPanel's algorithm-step
  * animation video export (`export-graph-theory-video.ts`) --
- * johnhenry/mallory#337. Only the main graph canvas's step-by-step
+ * johnhenry/graphculator#337. Only the main graph canvas's step-by-step
  * BFS/DFS/Dijkstra/shortest-path/MST animation is exported -- the
  * condensation/adjacency-heatmap/Frobenius views are static-only (no
  * `TransportControls`), same "only the animated view" scoping as

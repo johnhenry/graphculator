@@ -11,11 +11,11 @@ import { test } from "node:test";
 import * as THREE from "three";
 import { disposeGroup, planePointToThree, toThreePoint } from "./three-scene.ts";
 
-test("toThreePoint: mallory (x, y, z-height) maps to Three (x, height-up, y-depth) -- the same swap meshToGeometry performs for surface meshes", () => {
+test("toThreePoint: graphculator (x, y, z-height) maps to Three (x, height-up, y-depth) -- the same swap meshToGeometry performs for surface meshes", () => {
   const v = toThreePoint({ x: 1, y: 2, z: 3 });
   assert.equal(v.x, 1);
-  assert.equal(v.y, 3, "mallory height (z) becomes Three's y-up");
-  assert.equal(v.z, 2, "mallory y becomes Three's z-depth");
+  assert.equal(v.y, 3, "graphculator height (z) becomes Three's y-up");
+  assert.equal(v.z, 2, "graphculator y becomes Three's z-depth");
 });
 
 test("planePointToThree: a 2D point (x, y) lands flat on the ground plane at (x, 0, y) -- exactly where a surface evaluated at that (x, y) sits in the plane", () => {
@@ -25,7 +25,7 @@ test("planePointToThree: a 2D point (x, y) lands flat on the ground plane at (x,
   assert.equal(v.z, -1.5);
 });
 
-test("toThreePoint and planePointToThree agree: a mallory point at height 0 and its 2D shadow land on the same Three point", () => {
+test("toThreePoint and planePointToThree agree: a graphculator point at height 0 and its 2D shadow land on the same Three point", () => {
   const from3D = toThreePoint({ x: 2, y: 7, z: 0 });
   const from2D = planePointToThree({ x: 2, y: 7 });
   assert.deepEqual([from3D.x, from3D.y, from3D.z], [from2D.x, from2D.y, from2D.z]);

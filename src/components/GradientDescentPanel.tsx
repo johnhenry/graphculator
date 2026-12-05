@@ -626,7 +626,7 @@ export function GradientDescentPanel({ cellId = "gd-1" }: { cellId?: string } = 
         setSpeed={setSpeed}
       />
       <VideoExportControls
-        filenameStem="mallory-gradient-descent"
+        filenameStem="graphculator-gradient-descent"
         start={(format, videoDuration) =>
           startGradientDescentExportJobFn({
             data: {

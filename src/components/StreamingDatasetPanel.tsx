@@ -411,7 +411,7 @@ export function StreamingDatasetPanel() {
             </span>
           </div>
           <VideoExportControls
-            filenameStem="mallory-streaming-shuffle"
+            filenameStem="graphculator-streaming-shuffle"
             start={(format, videoDuration) =>
               startStreamingExportJobFn({
                 data: {

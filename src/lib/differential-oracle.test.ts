@@ -1,13 +1,13 @@
 /**
- * SciPy/SymPy verification oracle for mallory's own numeric samplers
+ * SciPy/SymPy verification oracle for graphculator's own numeric samplers
  * (issue #41's remaining "differential oracles for the samplers" item) --
- * @johnhenry/math's proven subprocess-oracle pattern applied to mallory's
+ * @johnhenry/math's proven subprocess-oracle pattern applied to graphculator's
  * OWN wiring: `sampleOdeSolution` (the ODE panel's RK4 trajectory) against
  * scipy.integrate.solve_ivp, and `Symbolic.integrateDefinite` exactly as
  * GraphCanvas's area-under-curve cell calls it (see GraphCanvas.tsx's
  * `ids.area` definition) against SymPy's definite integrals.
  *
- * Oracle resolution: $MALLORY_GRAPH_ORACLE_PYTHON, else `python3` on PATH;
+ * Oracle resolution: $GRAPHCULATOR_ORACLE_PYTHON, else `python3` on PATH;
  * skip-don't-fail when no python with scipy+sympy is importable. On NixOS:
  *   nix-shell -p "python3.withPackages(ps: [ps.sympy ps.scipy])" --run "which python3"
  */
@@ -21,13 +21,13 @@ import { sampleOdeSolution } from "./sample-ode.ts";
 const HERE = new URL(".", import.meta.url).pathname;
 const ORACLE = join(HERE, "../../scripts/differential-oracle.py");
 
-const PYTHON = process.env.MALLORY_GRAPH_ORACLE_PYTHON ?? "python3";
+const PYTHON = process.env.GRAPHCULATOR_ORACLE_PYTHON ?? "python3";
 let SKIP_REASON: string | undefined;
 try {
   execFileSync(PYTHON, ["-c", "import scipy.integrate, sympy"], { stdio: "ignore" });
 } catch {
   SKIP_REASON =
-    `no python with scipy+sympy (tried ${JSON.stringify(PYTHON)}) — set $MALLORY_GRAPH_ORACLE_PYTHON; ` +
+    `no python with scipy+sympy (tried ${JSON.stringify(PYTHON)}) — set $GRAPHCULATOR_ORACLE_PYTHON; ` +
     `on NixOS: nix-shell -p "python3.withPackages(ps: [ps.sympy ps.scipy])" --run "which python3"`;
 }
 
@@ -87,11 +87,11 @@ test("sampleOdeSolution's RK4 trajectory agrees with scipy.integrate.solve_ivp o
     const r = results[i] as OracleResult;
     assert.ok(!r.error, `scipy failed on dy/dx=${c.expr}: ${r.error}`);
     const oracleYs = r.values as number[];
-    const malloryYs = perCaseYs[i] as number[];
+    const graphculatorYs = perCaseYs[i] as number[];
     for (let j = 0; j < oracleYs.length; j++) {
       assert.ok(
-        close(malloryYs[j] as number, oracleYs[j] as number),
-        `dy/dx=${c.expr}, y(${c.x0})=${c.y0}: at x=${(perCaseXs[i] as number[])[j]}: mallory=${malloryYs[j]} scipy=${oracleYs[j]}`,
+        close(graphculatorYs[j] as number, oracleYs[j] as number),
+        `dy/dx=${c.expr}, y(${c.x0})=${c.y0}: at x=${(perCaseXs[i] as number[])[j]}: graphculator=${graphculatorYs[j]} scipy=${oracleYs[j]}`,
       );
     }
   }
@@ -116,7 +116,7 @@ test("GraphCanvas's area-under-curve value (Symbolic.integrateDefinite) agrees w
     const value = Symbolic.integrateDefinite(c.expr, c.lower, c.upper, "x", {});
     assert.ok(
       close(value, r.value as number),
-      `∫[${c.lower},${c.upper}] ${c.expr}: mallory=${value} sympy=${r.value}`,
+      `∫[${c.lower},${c.upper}] ${c.expr}: graphculator=${value} sympy=${r.value}`,
     );
   }
 });
