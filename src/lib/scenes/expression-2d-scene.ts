@@ -1,6 +1,6 @@
 /**
  * Statically-importable ecmanim scene for the 2D expression video export
- * (`export-video.ts`) -- johnhenry/mallory#210.
+ * (`export-video.ts`) -- johnhenry/graphculator#210.
  *
  * ecmanim's `renderParallel` shards a scene's play()/wait() segments across
  * worker_threads: each worker independently `import()`s the scene by file

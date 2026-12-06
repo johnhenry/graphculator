@@ -64,7 +64,7 @@ function evaluateIntervalFunc(name: string, x: Interval): Interval {
     // outward-rounds its own result by ~1 ulp per side natively inside
     // @johnhenry/math's Interval (johnhenry/math#57). This function used to
     // carry a LOCAL nextUp/nextDown-based outward() wrapper around exactly
-    // these five cases, worked around here (mallory#305) before the fix
+    // these five cases, worked around here (graphculator#305) before the fix
     // landed upstream; now redundant (double-widening these specific ops by
     // ~2 ulp instead of ~1, while leaving arithmetic ops unrounded) and
     // deleted, per johnhenry/math#57's own note that this workaround could

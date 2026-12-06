@@ -720,7 +720,7 @@ export function GraphTheoryPanel({ cellId = "graph-theory-1" }: { cellId?: strin
           <TransportControls graph={graph} time={time} duration={duration} playing={playing} setPlaying={setPlaying} loop={loop} setLoop={setLoop} speed={speed} setSpeed={setSpeed} />
           {currentStep && <p style={{ fontSize: "0.85rem", color: "var(--muted)" }}>{currentStep.label}</p>}
           <VideoExportControls
-            filenameStem="mallory-graph-theory"
+            filenameStem="graphculator-graph-theory"
             start={(format, videoDuration) =>
               startGraphTheoryExportJobFn({
                 data: {

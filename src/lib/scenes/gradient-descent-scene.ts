@@ -1,6 +1,6 @@
 /**
  * Statically-importable ecmanim scene for GradientDescentPanel's video
- * export (`export-gradient-descent-video.ts`) -- johnhenry/mallory#337.
+ * export (`export-gradient-descent-video.ts`) -- johnhenry/graphculator#337.
  * Exports the 3D view (loss surface + racing optimizer paths) -- the
  * panel's 2D contour canvas and 3D surface share a single `TransportControls`
  * clock, so only one export button/scene is needed, and the 3D view is

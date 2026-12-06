@@ -518,12 +518,12 @@ export function NotebookPanel() {
 
   function handleExportMarkdown() {
     const md = notebookToMarkdown(getCurrentNotebookState(graph, blocks), captureGraphBlockImages());
-    downloadTextFile(md, "mallory-notebook.md");
+    downloadTextFile(md, "graphculator-notebook.md");
   }
 
   function handleExportLatex() {
     const tex = notebookToLatex(getCurrentNotebookState(graph, blocks));
-    downloadTextFile(tex, "mallory-notebook.tex");
+    downloadTextFile(tex, "graphculator-notebook.tex");
   }
 
   // Mirrors GraphCanvasMulti's own writeUrl/subscribeAll pattern, plus a

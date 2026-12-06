@@ -1,5 +1,5 @@
 {
-  "name": "mallory",
+  "name": "graphculator",
   "version": "0.0.0",
   "description": "An interactive graphing calculator built on @johnhenry/math.",
   "private": true,
@@ -7,7 +7,7 @@
   "sideEffects": false,
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/johnhenry/mallory.git"
+    "url": "git+https://github.com/johnhenry/graphculator.git"
   },
   "engines": {
     "node": ">=22.12.0"
@@ -47,6 +47,7 @@
     "@johnhenry/math-plus-tensor-core": "^0.0.0"
   },
   "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^22.10.10",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
@@ -63,6 +64,7 @@
     "dev": "vite",
     "build": "vite build && tsc --noEmit",
     "start": "node server.js",
+    "brand:icons": "node scripts/brand-icons.mjs",
     "test": "node --experimental-strip-types --experimental-loader ./scripts/jsx-test-loader.mjs --experimental-test-module-mocks --test 'src/**/*.test.ts' '*.test.mjs'"
   }
 }

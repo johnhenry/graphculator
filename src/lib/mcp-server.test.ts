@@ -110,15 +110,15 @@ test("buildGraphSessionServer: gallery_list returns an array that includes the k
   assert.equal(seed!.kind, "multi");
 });
 
-test("buildGraphSessionServer: gallery_save is absent from tools/list by default (MALLORY_GRAPH_ENABLE_MCP_WRITE unset -- write path OFF by default)", async () => {
-  assert.equal(process.env.MALLORY_GRAPH_ENABLE_MCP_WRITE, undefined, "test isolation precondition -- another test left this set");
+test("buildGraphSessionServer: gallery_save is absent from tools/list by default (GRAPHCULATOR_ENABLE_MCP_WRITE unset -- write path OFF by default)", async () => {
+  assert.equal(process.env.GRAPHCULATOR_ENABLE_MCP_WRITE, undefined, "test isolation precondition -- another test left this set");
   const names = await listTools();
   assert.ok(!names.includes("gallery_save"), `expected gallery_save to be absent, got: ${names.join(", ")}`);
   assert.equal(names.length, 11);
 });
 
-test("buildGraphSessionServer: gallery_save appears and round-trips through gallery_get when MALLORY_GRAPH_ENABLE_MCP_WRITE=1", async () => {
-  process.env.MALLORY_GRAPH_ENABLE_MCP_WRITE = "1";
+test("buildGraphSessionServer: gallery_save appears and round-trips through gallery_get when GRAPHCULATOR_ENABLE_MCP_WRITE=1", async () => {
+  process.env.GRAPHCULATOR_ENABLE_MCP_WRITE = "1";
   try {
     const names = await listTools();
     assert.ok(names.includes("gallery_save"), `expected gallery_save present, got: ${names.join(", ")}`);
@@ -140,6 +140,6 @@ test("buildGraphSessionServer: gallery_save appears and round-trips through gall
     assert.equal(fetched.isError, undefined);
     assert.deepEqual(JSON.parse(fetched.text), state);
   } finally {
-    delete process.env.MALLORY_GRAPH_ENABLE_MCP_WRITE;
+    delete process.env.GRAPHCULATOR_ENABLE_MCP_WRITE;
   }
 });

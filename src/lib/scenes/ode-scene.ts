@@ -1,6 +1,6 @@
 /**
  * Statically-importable ecmanim scene for the first-order ODE video export
- * (`export-ode-video.ts`) -- johnhenry/mallory#210. See
+ * (`export-ode-video.ts`) -- johnhenry/graphculator#210. See
  * `expression-2d-scene.ts`'s header comment for why this had to move out of
  * an in-request closure (`buildOdeConstruct`) and into its own module that
  * reads everything from ecmanim's `params` argument: `renderParallel`'s

@@ -2104,7 +2104,7 @@ export function TilesPanel({ cellId = "tiles-1" }: { cellId?: string } = {}) {
                 <p style={{ fontSize: "0.8rem", color: "var(--muted)" }}>Video export isn't available for the weighted-random solver yet -- the export scene only reruns plain/torus backtracking.</p>
               ) : (
                 <VideoExportControls
-                  filenameStem="mallory-tiles"
+                  filenameStem="graphculator-tiles"
                   start={(format, videoDuration) =>
                     startTilesExportJobFn({
                       data: {

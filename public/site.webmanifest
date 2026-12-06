@@ -1,6 +1,6 @@
 {
-  "name": "mallory",
-  "short_name": "mallory",
+  "name": "graphculator",
+  "short_name": "graphculator",
   "description": "An interactive graphing calculator built on @johnhenry/math.",
   "start_url": "/",
   "display": "standalone",

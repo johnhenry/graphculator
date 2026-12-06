@@ -39,11 +39,11 @@ export const Route = createRootRoute({
       // stays available; a fixed layout width is what actually needs fixing
       // per-page (canvas/table overflow), not disabling zoom.
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "mallory" },
+      { title: "graphculator" },
       { name: "description", content: "An interactive graphing calculator built on @johnhenry/math." },
       // iOS home-screen install (Android reads the manifest below instead).
       { name: "apple-mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-title", content: "mallory" },
+      { name: "apple-mobile-web-app-title", content: "graphculator" },
       { name: "apple-mobile-web-app-status-bar-style", content: "default" },
     ],
     links: [
@@ -52,6 +52,7 @@ export const Route = createRootRoute({
         href: "/styles.css",
       },
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+      { rel: "icon", href: "/favicon.ico", sizes: "48x48" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
       { rel: "manifest", href: "/site.webmanifest" },
     ],

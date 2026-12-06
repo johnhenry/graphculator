@@ -26,7 +26,7 @@
  * `createServerFn` exports).
  *
  * A write tool, `gallery_save` (issue #163 item 1), is gated OFF by
- * default behind `MALLORY_GRAPH_ENABLE_MCP_WRITE=1` (the `llmtm` hub's
+ * default behind `GRAPHCULATOR_ENABLE_MCP_WRITE=1` (the `llmtm` hub's
  * `LLMTM_HUB_ENABLE_*` convention -- a server-side write path this app
  * otherwise has no auth in front of beyond whatever gates the domain
  * itself) and only registered on the server when the env var is set, so
@@ -75,7 +75,7 @@ const SAVED_GRAPH_KINDS: SavedGraphKind[] = [
 
 /** `llmtm` hub's `LLMTM_HUB_ENABLE_*` convention: an explicit opt-in env var, default OFF. */
 export function isMcpWriteEnabled(): boolean {
-  return process.env.MALLORY_GRAPH_ENABLE_MCP_WRITE === "1";
+  return process.env.GRAPHCULATOR_ENABLE_MCP_WRITE === "1";
 }
 
 function ok(payload: unknown) {
@@ -133,7 +133,7 @@ export function buildGraphSessionServer() {
       "gallery_save",
       {
         description:
-          "Save a new graph/notebook session to the Gallery, returning its id. DISABLED by default -- only present when the server has MALLORY_GRAPH_ENABLE_MCP_WRITE=1 set. `state` must be the exact SavedGraphState JSON shape for `kind` (the same shape gallery_get returns for an existing session of that kind).",
+          "Save a new graph/notebook session to the Gallery, returning its id. DISABLED by default -- only present when the server has GRAPHCULATOR_ENABLE_MCP_WRITE=1 set. `state` must be the exact SavedGraphState JSON shape for `kind` (the same shape gallery_get returns for an existing session of that kind).",
         inputSchema: {
           title: z.string(),
           kind: z.enum(SAVED_GRAPH_KINDS as [SavedGraphKind, ...SavedGraphKind[]]),

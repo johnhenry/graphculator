@@ -1316,7 +1316,7 @@ export function CellularAutomataPanel({ cellId = "ca-1" }: { cellId?: string } =
                 Generation {currentGeneration} of {spacetime2dResult.value.length - 1}
               </p>
               <VideoExportControls
-                filenameStem="mallory-ca-life-like"
+                filenameStem="graphculator-ca-life-like"
                 start={(format, videoDuration) =>
                   startCa2dExportJobFn({
                     data: {
@@ -1494,7 +1494,7 @@ export function CellularAutomataPanel({ cellId = "ca-1" }: { cellId?: string } =
                 Generation {currentGeneration3d} of {spacetime3dResult.value.length - 1}
               </p>
               <VideoExportControls
-                filenameStem="mallory-ca-totalistic-3d"
+                filenameStem="graphculator-ca-totalistic-3d"
                 start={(format, videoDuration) =>
                   startCa3dExportJobFn({
                     data: {

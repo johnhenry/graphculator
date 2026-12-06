@@ -4,7 +4,7 @@
  * no 3D cubes; those are later milestones, each gated on an upstream
  * dependency this M1 slice doesn't need). Lives in `src/lib/tiles/` per the
  * issue's own explicit ordering ("Core machinery... first; extract to a
- * `mallory-tiles` package once M2 stabilizes"), ahead of the `/tiles` panel
+ * `graphculator-tiles` package once M2 stabilizes"), ahead of the `/tiles` panel
  * itself, which is a separate follow-up PR.
  *
  * A tile is a unit square with one edge-label per side. Two tiles placed

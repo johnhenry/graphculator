@@ -25,7 +25,7 @@ export function listWorkspaceVariables(graph: CellGraph): WorkspaceVariable[] {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-const STORAGE_KEY = "mallory:workspace";
+const STORAGE_KEY = "graphculator:workspace";
 
 function loadStoredVariables(): WorkspaceVariable[] {
   try {

@@ -114,7 +114,7 @@ test("evaluateInterval: property test -- the result interval contains the float 
   assert.ok(checkedAtLeastOnce, "the property sweep never actually compared anything -- test setup is broken");
 });
 
-// -- outward rounding (mallory#305, now native to @johnhenry/math's Interval
+// -- outward rounding (graphculator#305, now native to @johnhenry/math's Interval
 // itself -- johnhenry/math#57) ----
 //
 // interval-eval.ts used to carry a LOCAL nextUp/nextDown-based outward()

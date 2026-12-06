@@ -634,7 +634,7 @@ export function MlPlaygroundPanel({ cellId = "ml-1" }: { cellId?: string } = {})
           </div>
           {pointsResult.ok && pointsResult.value.length > 0 && (
             <VideoExportControls
-              filenameStem="mallory-ml-training"
+              filenameStem="graphculator-ml-training"
               start={(format, videoDuration) =>
                 startMlExportJobFn({
                   data: {

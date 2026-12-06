@@ -22,7 +22,7 @@ export function svgExportFilename(label: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
-  return `mallory-${slug || "export"}.svg`;
+  return `graphculator-${slug || "export"}.svg`;
 }
 
 /**

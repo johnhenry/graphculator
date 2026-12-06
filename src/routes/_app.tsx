@@ -80,7 +80,7 @@ function AppShell() {
     import("@mcp-b/global")
       .then(() => announceWebMcpReady())
       .catch((err: unknown) => {
-        console.warn("[mallory] Failed to load the WebMCP runtime:", err);
+        console.warn("[graphculator] Failed to load the WebMCP runtime:", err);
       });
 
     const script = document.createElement("script");
@@ -104,7 +104,7 @@ function AppShell() {
   // WebMCP tool only exists while its owning component is mounted.
   useModelContextTool({
     name: "app_navigate",
-    description: `Navigate to a section of mallory. Valid paths: ${SECTION_PATHS.join(", ")}.`,
+    description: `Navigate to a section of graphculator. Valid paths: ${SECTION_PATHS.join(", ")}.`,
     inputSchema: {
       type: "object",
       properties: {
@@ -138,8 +138,8 @@ function AppShell() {
     <div className="app-shell">
       <aside className="sidebar">
         <div className="wordmark">
-          <Link to="/" className="wordmark-link mono" aria-label="mallory home">
-            <span className="wordmark-accent">{"›"}</span> mallory
+          <Link to="/" className="wordmark-link mono" aria-label="graphculator home">
+            <span className="wordmark-accent">{"›"}</span> graphculator
           </Link>
           <button
             type="button"
