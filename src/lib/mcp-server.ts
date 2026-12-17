@@ -1,6 +1,7 @@
 /**
- * Server-side MCP endpoint (issue #40 item 1): mounts @johnhenry/math-plus-mcp's
- * `buildServer()` (9 stateless math tools -- symbolic_parse/simplify/
+ * Server-side MCP endpoint (issue #40 item 1): mounts the 9 math tools of
+ * @johnhenry/math-plus-mcp (ported to the SDK 2.x server, see
+ * math-mcp-tools.ts; stateless -- symbolic_parse/simplify/
  * differentiate/integrate/solve/evaluate, linalg_solve, tensor_pipeline,
  * stats_summary) plus two read-only "graph-session" tools on top
  * (gallery_list/gallery_get), so an *external* agent gets the math
@@ -47,8 +48,9 @@
  * calls" for its own tools, so per-request server construction costs
  * nothing extra to keep consistent.
  */
-import { buildServer } from "@johnhenry/math-plus-mcp";
+import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import { err, ok, registerMathTools } from "./math-mcp-tools.ts";
 import { GALLERY_SEEDS } from "./gallery-seeds.ts";
 import {
   getGalleryDb,
@@ -78,18 +80,10 @@ export function isMcpWriteEnabled(): boolean {
   return process.env.GRAPHCULATOR_ENABLE_MCP_WRITE === "1";
 }
 
-function ok(payload: unknown) {
-  return { content: [{ type: "text" as const, text: JSON.stringify(payload, null, 2) }] };
-}
-
-function err(e: unknown) {
-  const message = e instanceof Error ? e.message : String(e);
-  return { content: [{ type: "text" as const, text: `Error: ${message}` }], isError: true };
-}
-
-/** `buildServer()` plus the graph-session tools -- see this module's doc comment for what's read-only-by-design and what's deferred. */
-export function buildGraphSessionServer() {
-  const server = buildServer();
+/** the 9 math tools plus the graph-session tools -- see this module's doc comment for what's read-only-by-design and what's deferred. */
+export function buildGraphSessionServer(): McpServer {
+  const server = new McpServer({ name: "@johnhenry/math-plus-mcp", version: "0.0.0" });
+  registerMathTools(server);
 
   server.registerTool(
     "gallery_list",
