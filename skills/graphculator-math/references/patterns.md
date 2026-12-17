@@ -5,9 +5,12 @@ Differentiate, then check at a point: compute `symbolic_differentiate`, then
 `symbolic_evaluate` the derivative at x = 1 and compare with a numeric slope
 `(f(1+h) - f(1)) / h` for small h using two `symbolic_evaluate` calls.
 
-## Equation with a parameter
-`symbolic_solve` `{ "expression": "a*x^2 = 4", "variable": "x" }` solves for x
-in terms of `a`. Solve for `a` by passing `"variable": "a"`.
+## Equations the solver rejects
+`symbolic_solve` only handles polynomials of degree 6 or less in the chosen
+variable with numeric coefficients. `a*x^2 = 4` (a symbolic coefficient) and
+`sin(x) = 0` both return `solve: expression is not a polynomial in "x" of
+degree <= 6.` Substitute numbers for the other symbols first, or solve by
+hand and verify with `symbolic_evaluate`.
 
 ## Row/column reductions with tensor_pipeline
 `{ "data": [[1,2],[3,4]], "ops": [{"op":"sum","axis":0}] }` sums down columns.

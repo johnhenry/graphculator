@@ -25,11 +25,14 @@ Each returns JSON with `text` (re-parseable) and `latex` (for display).
 Tips:
 
 - `symbolic_solve` accepts `lhs = rhs` or a bare expression meaning `= 0`.
-  Polynomials up to degree 6. For anything else, say so rather than guessing.
+  Only polynomials up to degree 6 with numeric coefficients; anything else
+  (symbolic coefficients, `sin(x) = 0`) is an error. Say so rather than guessing.
 - Multi-variable work: set `variable` explicitly, and give every other symbol a
   value in `symbolic_evaluate`.
 - Use `freeVariables` from `symbolic_parse` to know which values to supply.
-- Verify a solution by feeding it back through `symbolic_evaluate`.
+- Verify a solution by feeding it back through `symbolic_evaluate`. A symbol
+  with no supplied value makes it return `{ "value": null }` rather than an
+  error, so check for `null`.
 
 ## Numeric tools
 

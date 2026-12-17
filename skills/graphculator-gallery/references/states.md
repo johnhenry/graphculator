@@ -8,7 +8,7 @@ Always confirm with `gallery_get`; these are summaries of the built-in seeds.
   "v": 1,
   "rows": [
     { "source": "sin(x)", "color": 2450411, "visible": true, "params": {} },
-    { "source": "cos(x)", "color": 14433324, "visible": true, "params": {} }
+    { "source": "cos(x)", "color": 14427686, "visible": true, "params": {} }
   ],
   "viewport": { "xMin": -10, "xMax": 10, "yMin": -10, "yMax": 10 },
   "annotations": [],

@@ -7,7 +7,7 @@ All arguments below are the exact `arguments` objects for `tools/call`.
 1. `symbolic_differentiate` `{ "expression": "x^3 - 3*x", "variable": "x" }`
    -> `{ "text": "3*x^2 - 3", ... }`
 2. `symbolic_solve` `{ "expression": "3*x^2 - 3", "variable": "x" }`
-   -> solutions `-1` and `1`
+   -> solutions `1` and `-1` (order is not guaranteed)
 3. `symbolic_evaluate` `{ "expression": "x^3 - 3*x", "variables": { "x": 1 } }`
    -> `{ "value": -2 }` (and `2` for x = -1)
 

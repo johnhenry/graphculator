@@ -9,9 +9,10 @@ Every tool failure is a result with `isError: true` and `Error: <message>`.
 | `expression may contain at most one '='` | `symbolic_solve` got `a = b = c` | Send a single equation |
 | `unknown op "<op>" -- the closed op set is: ...` | Bad op name in `tensor_pipeline` | Use one of the listed ops |
 | `<x> requires a shape parameter` / `scalar parameter` | Step missing its argument | Add `shape` (reshape) or `scalar` (addScalar, mulScalar) |
-| `a rows must all have the same length` / `must be a non-empty 2-D array` | Ragged or empty matrix | Fix the matrix; `linalg_solve` needs a square `a` |
+| `a rows must all have the same length` / `must be a non-empty 2-D array` | Ragged or empty matrix | Fix the matrix; pass a square `a` to `linalg_solve` (a non-square one is not rejected but its output is meaningless) |
 | `... exceeds the 1000000-element cap` | Input too large | Reduce the input |
 | `Unknown or deleted saved graph.` | `gallery_get` id not found | Call `gallery_list` and use an id from it |
 
-If an argument fails schema validation (wrong type, missing field) the server
-returns a protocol-level error instead; the message names the offending field.
+If an argument fails schema validation (wrong type, missing field) the result
+is also `isError: true`, with text starting `Input validation error: Invalid
+arguments for tool <name>:` followed by the offending field.
