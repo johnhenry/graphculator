@@ -21,6 +21,7 @@
     "@johnhenry/math-plus-fft": "^0.0.0",
     "@johnhenry/math-plus-frame-arrow": "^0.0.0",
     "@johnhenry/math-plus-image": "^0.0.0",
+    "@johnhenry/math-plus-mcp": "^0.2.0",
     "@johnhenry/math-plus-signal": "^0.0.0",
     "@johnhenry/math-plus-tensor-autograd": "^0.0.0",
     "@johnhenry/math-plus-tensor-core": "^0.0.0",
@@ -40,10 +41,6 @@
     "three": "^0.185.1",
     "ws": "^8.21.3",
     "zod": "^4.4.3"
-  },
-  "overrides": {
-    "@johnhenry/math": "^0.0.0",
-    "@johnhenry/math-plus-tensor-core": "^0.0.0"
   },
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",

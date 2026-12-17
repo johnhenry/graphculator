@@ -1,7 +1,6 @@
 /**
  * Server-side MCP endpoint (issue #40 item 1): mounts the 9 math tools of
- * @johnhenry/math-plus-mcp (ported to the SDK 2.x server, see
- * math-mcp-tools.ts; stateless -- symbolic_parse/simplify/
+ * @johnhenry/math-plus-mcp (registered via its `registerMathTools`; stateless -- symbolic_parse/simplify/
  * differentiate/integrate/solve/evaluate, linalg_solve, tensor_pipeline,
  * stats_summary) plus two read-only "graph-session" tools on top
  * (gallery_list/gallery_get), so an *external* agent gets the math
@@ -50,7 +49,8 @@
  */
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { err, ok, registerMathTools } from "./math-mcp-tools.ts";
+import { registerMathTools } from "@johnhenry/math-plus-mcp";
+import { err, ok } from "./mcp-result.ts";
 import { GALLERY_SEEDS } from "./gallery-seeds.ts";
 import {
   getGalleryDb,
