@@ -42,18 +42,6 @@
     "ws": "^8.21.3",
     "zod": "^4.4.3"
   },
-  "overrides": {
-    "@johnhenry/math": "^0.0.0",
-    "@johnhenry/math-plus-tensor-core": "^0.0.0",
-    "@johnhenry/math-plus-mcp": {
-      "@johnhenry/math": "^0.0.1",
-      "@johnhenry/math-plus-tensor-core": "^0.2.1",
-      "@johnhenry/math-plus-adapter-math": {
-        "@johnhenry/math": "^0.0.1",
-        "@johnhenry/math-plus-tensor-core": "^0.2.1"
-      }
-    }
-  },
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^22.10.10",
