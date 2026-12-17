@@ -174,3 +174,23 @@ test("math tools: a representative call of each of the 9 ported tools matches ha
   assert.equal(bad.isError, true);
   assert.match(bad.text, /provide both lower and upper/);
 });
+
+test("each buildGraphSessionServer() call registers the math tools exactly once (no duplicate registration)", async () => {
+  const { buildGraphSessionServer } = await import("./mcp-server.ts");
+  // registerMathTools throws if it runs twice on one server, so building repeatedly must keep succeeding.
+  for (let i = 0; i < 3; i++) buildGraphSessionServer();
+  const names = await listTools();
+  assert.equal(new Set(names).size, names.length, `duplicate tool names: ${names.join(", ")}`);
+  assert.equal(names.filter((n) => n === "symbolic_parse").length, 1);
+});
+
+test("the skills catalog lists only graphculator's own skills (the math package's skills are not surfaced)", async () => {
+  const { rpc, withHandler } = await import("./mcp-test-helpers.ts");
+  for (const era of ERAS) {
+    const names = await withHandler(async (h) => {
+      const body = await rpc(h, "skills/list", {}, era);
+      return (body.result.skills as Array<{ frontmatter: { name: string } }>).map((s) => s.frontmatter.name).sort();
+    });
+    assert.deepEqual(names, ["graphculator-gallery", "graphculator-math", "graphculator-mcp"]);
+  }
+});

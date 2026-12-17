@@ -21,6 +21,7 @@
     "@johnhenry/math-plus-fft": "^0.0.0",
     "@johnhenry/math-plus-frame-arrow": "^0.0.0",
     "@johnhenry/math-plus-image": "^0.0.0",
+    "@johnhenry/math-plus-mcp": "^0.2.0",
     "@johnhenry/math-plus-signal": "^0.0.0",
     "@johnhenry/math-plus-tensor-autograd": "^0.0.0",
     "@johnhenry/math-plus-tensor-core": "^0.0.0",
@@ -43,7 +44,15 @@
   },
   "overrides": {
     "@johnhenry/math": "^0.0.0",
-    "@johnhenry/math-plus-tensor-core": "^0.0.0"
+    "@johnhenry/math-plus-tensor-core": "^0.0.0",
+    "@johnhenry/math-plus-mcp": {
+      "@johnhenry/math": "^0.0.1",
+      "@johnhenry/math-plus-tensor-core": "^0.2.1",
+      "@johnhenry/math-plus-adapter-math": {
+        "@johnhenry/math": "^0.0.1",
+        "@johnhenry/math-plus-tensor-core": "^0.2.1"
+      }
+    }
   },
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",
