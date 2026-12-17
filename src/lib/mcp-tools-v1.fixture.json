@@ -1,0 +1,291 @@
+[
+  {
+    "name": "gallery_get",
+    "description": "Read a saved graph/notebook session's full state by id (from gallery_list). Returns the exact SavedGraphState JSON the panel itself would hydrate from.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "gallery_list",
+    "description": "List every saved graph/notebook session in the Gallery (both user-saved documents and the built-in curated seeds), newest first. Each entry has an id, title, kind, and createdAt -- use gallery_get with an id to read a session's full state.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {}
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "linalg_solve",
+    "description": "Solve the linear system A·x = b exactly (LU with partial pivoting). a: square matrix as number[][]; b: number[]. Returns x as number[].",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "b": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      },
+      "required": [
+        "a",
+        "b"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "stats_summary",
+    "description": "Descriptive statistics for a list of numbers: count, mean, population/sample std, min, max, median.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 1,
+          "maxItems": 1000000
+        }
+      },
+      "required": [
+        "values"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "symbolic_differentiate",
+    "description": "Differentiate an expression with respect to a variable (default 'x'). Exact symbolic result as text + LaTeX.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expression": {
+          "type": "string"
+        },
+        "variable": {
+          "type": "string",
+          "default": "x"
+        }
+      },
+      "required": [
+        "expression"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "symbolic_evaluate",
+    "description": "Numerically evaluate an expression with the given variable values, e.g. expression='x^2+y', variables={x:3,y:1} -> 10.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expression": {
+          "type": "string"
+        },
+        "variables": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          },
+          "default": {}
+        }
+      },
+      "required": [
+        "expression"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "symbolic_integrate",
+    "description": "Integrate an expression with respect to a variable (default 'x'). Omit lower/upper for the indefinite integral (symbolic text + LaTeX, no '+C'); provide both for a definite integral (number).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expression": {
+          "type": "string"
+        },
+        "variable": {
+          "type": "string",
+          "default": "x"
+        },
+        "lower": {
+          "type": "number"
+        },
+        "upper": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "expression"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "symbolic_parse",
+    "description": "Parse a math expression (e.g. 'x^2 + sin(x)*3') and return its normalized text form, LaTeX, and free variables. Use this to validate/normalize before other symbolic tools.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expression": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "expression"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "symbolic_simplify",
+    "description": "Simplify a math expression symbolically (exact, not numeric). Returns text + LaTeX.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expression": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "expression"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "symbolic_solve",
+    "description": "Solve an equation for a variable (default 'x'). Accepts 'lhs = rhs' or the zero-equals form (an expression assumed = 0). Polynomial equations up to degree 6. Returns all solutions as text + LaTeX.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expression": {
+          "type": "string"
+        },
+        "variable": {
+          "type": "string",
+          "default": "x"
+        }
+      },
+      "required": [
+        "expression"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "tensor_pipeline",
+    "description": "Run a short pipeline of named numeric ops over a matrix (number[][]), NOT arbitrary code. Ops: sum, mean, min, max, abs, exp, log, sqrt, neg, transpose, reshape, addScalar, mulScalar. Each step: {op, axis?, scalar?, shape?}. Returns the resulting value/array plus its shape.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "ops": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string"
+              },
+              "axis": {
+                "type": "integer"
+              },
+              "scalar": {
+                "type": "number"
+              },
+              "shape": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              }
+            },
+            "required": [
+              "op"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 16
+        }
+      },
+      "required": [
+        "data",
+        "ops"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  }
+]

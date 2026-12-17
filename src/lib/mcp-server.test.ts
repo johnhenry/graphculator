@@ -1,53 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
-import { buildGraphSessionServer } from "./mcp-server.ts";
+import { callTool, listTools, type Era } from "./mcp-test-helpers.ts";
 
 /**
  * Drives the full HTTP round-trip the way an external MCP client would --
- * `WebStandardStreamableHTTPServerTransport` in stateless mode, a real
- * `Request`/`Response` pair, no mocking -- proving the wiring in
- * src/routes/api.mcp.ts actually works, not just buildGraphSessionServer's
- * tool registrations in isolation.
+ * `createMcpHandler` with a real `Request`/`Response` pair, no mocking --
+ * proving the wiring in src/routes/api.mcp.ts works, not just the tool
+ * registrations in isolation. Every tool test runs in both protocol eras
+ * (2025-era stateless fallback and 2026-07-28 envelope requests).
  */
-async function callTool(name: string, args: unknown): Promise<{ isError?: boolean; text: string }> {
-  const server = buildGraphSessionServer();
-  const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
-  await server.connect(transport);
-  try {
-    const request = new Request("http://localhost/api/mcp", {
-      method: "POST",
-      headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }),
-    });
-    const response = await transport.handleRequest(request);
-    assert.equal(response.status, 200);
-    const body = (await response.json()) as { result: { content: Array<{ type: string; text: string }>; isError?: boolean } };
-    return { isError: body.result.isError, text: body.result.content[0]!.text };
-  } finally {
-    await transport.close();
-    await server.close();
-  }
-}
-
-async function listTools(): Promise<string[]> {
-  const server = buildGraphSessionServer();
-  const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
-  await server.connect(transport);
-  try {
-    const request = new Request("http://localhost/api/mcp", {
-      method: "POST",
-      headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }),
-    });
-    const response = await transport.handleRequest(request);
-    const body = (await response.json()) as { result: { tools: Array<{ name: string }> } };
-    return body.result.tools.map((t) => t.name);
-  } finally {
-    await transport.close();
-    await server.close();
-  }
-}
+const ERAS: Era[] = ["legacy", "modern"];
 
 test("buildGraphSessionServer: tools/list includes all 9 @johnhenry/math-plus-mcp tools plus the 2 graph-session tools", () => {
   return listTools().then((names) => {
@@ -142,4 +104,73 @@ test("buildGraphSessionServer: gallery_save appears and round-trips through gall
   } finally {
     delete process.env.GRAPHCULATOR_ENABLE_MCP_WRITE;
   }
+});
+
+// ---- v2 migration parity ------------------------------------------------------
+
+test("every tool is served identically in both protocol eras (tools/list names match)", async () => {
+  const legacy = (await listTools("legacy")).sort();
+  const modern = (await listTools("modern")).sort();
+  assert.deepEqual(modern, legacy);
+  assert.equal(modern.length, 11);
+});
+
+for (const era of ERAS) {
+  test(`[${era}] symbolic_differentiate and gallery_get return the same payloads`, async () => {
+    const d = await callTool("symbolic_differentiate", { expression: "x^3", variable: "x" }, era);
+    assert.equal(d.isError, undefined);
+    assert.equal((JSON.parse(d.text) as { text: string }).text, "3*x^2");
+    const g = await callTool("gallery_get", { id: "definitely-not-a-real-id" }, era);
+    assert.equal(g.isError, true);
+    assert.match(g.text, /Unknown or deleted saved graph\./);
+  });
+}
+
+test("tool schemas and descriptions are unchanged from the SDK 1.x server (fixture captured before the migration)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { rpc, withHandler } = await import("./mcp-test-helpers.ts");
+  assert.equal(process.env.GRAPHCULATOR_ENABLE_MCP_WRITE, undefined, "test isolation precondition");
+  {
+    const norm = (t: any) => ({ name: t.name, description: t.description, inputSchema: stripSchema(t.inputSchema) });
+    const stripSchema = (s: any): any => {
+      if (Array.isArray(s)) return s.map(stripSchema);
+      if (s && typeof s === "object") {
+        const out: any = {};
+        for (const [k, v] of Object.entries(s)) {
+          // Zod 4's JSON Schema output adds `propertyNames: {type: "string"}` to records and the safe-integer
+          // bounds to `.int()`; both are equivalent to what the 1.x server accepted in practice.
+          if (k === "$schema" || k === "additionalProperties" || k === "propertyNames") continue;
+          if ((k === "minimum" && v === -9007199254740991) || (k === "maximum" && v === 9007199254740991)) continue;
+          out[k] = stripSchema(v);
+        }
+        return out;
+      }
+      return s;
+    };
+    const expected = (JSON.parse(readFileSync(new URL("./mcp-tools-v1.fixture.json", import.meta.url), "utf8")) as any[]).map(norm);
+    const actual = await withHandler(async (h) => {
+      const body = await rpc(h, "tools/list", {}, "legacy");
+      return (body.result.tools as any[]).map(norm).sort((a, b) => a.name.localeCompare(b.name));
+    });
+    assert.deepEqual(actual, expected);
+  }
+});
+
+test("math tools: a representative call of each of the 9 ported tools matches hand-computed results", async () => {
+  const j = async (name: string, args: unknown) => JSON.parse((await callTool(name, args)).text);
+  assert.deepEqual((await j("symbolic_parse", { expression: "x^2 + y" })).freeVariables.sort(), ["x", "y"]);
+  assert.equal((await j("symbolic_simplify", { expression: "x + x" })).text, "2*x");
+  assert.equal((await j("symbolic_integrate", { expression: "2*x", variable: "x", lower: 0, upper: 3 })).value, 9);
+  const solved = await j("symbolic_solve", { expression: "x^2 = 4" });
+  assert.deepEqual(solved.solutions.map((s: { text: string }) => s.text).sort(), ["-2", "2"]);
+  assert.equal((await j("symbolic_evaluate", { expression: "x^2+y", variables: { x: 3, y: 1 } })).value, 10);
+  assert.deepEqual((await j("linalg_solve", { a: [[2, 0], [0, 4]], b: [2, 8] })).x, [1, 2]);
+  const pipe = await j("tensor_pipeline", { data: [[1, 2], [3, 4]], ops: [{ op: "sum" }] });
+  assert.equal(pipe.result, 10);
+  const stats = await j("stats_summary", { values: [1, 2, 3, 4] });
+  assert.equal(stats.mean, 2.5);
+  assert.equal(stats.median, 2.5);
+  const bad = await callTool("symbolic_integrate", { expression: "x", lower: 1 });
+  assert.equal(bad.isError, true);
+  assert.match(bad.text, /provide both lower and upper/);
 });

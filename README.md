@@ -46,6 +46,21 @@ npm run brand:icons
 which regenerates `public/favicon.svg`, `favicon.ico`, `apple-touch-icon.png`,
 `icon-192.png`, `icon-512.png` and `icon-maskable-512.png`. Commit the outputs.
 
+## MCP server and skills
+
+`/api/mcp` is an MCP server (`@modelcontextprotocol/server` 2.x, served with
+`createMcpHandler`; 2026-07-28 protocol plus a stateless fallback for 2025-era
+clients). It exposes 9 math tools and the Gallery tools (`gallery_save` only
+when `GRAPHCULATOR_ENABLE_MCP_WRITE=1`).
+
+It also serves agent skills through the MCP Skills extension (SEP-2640,
+`io.modelcontextprotocol/skills`). The skills live in `skills/<name>/SKILL.md`
+(plus `references/`) and are read from disk once at startup, so they must ship
+with the deployment and a change needs a restart. Override the location with
+`GRAPHCULATOR_SKILLS_DIR`. Skills: `graphculator-mcp` (start here),
+`graphculator-math`, `graphculator-gallery`. Keep tool names in them in sync
+with the tools; `src/lib/mcp-skills.test.ts` fails on unknown tool names.
+
 ## Deployment
 
 Deployed at `graphculator.johnhenry.me` via Nixpacks. Push to `main`
