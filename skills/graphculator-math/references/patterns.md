@@ -40,5 +40,7 @@ Numeric tools reject more than 1,000,000 elements (`linalg_ops` 100 x 100,
 ## Don't
 - Don't send LaTeX as `expression`; send the plain `text` form.
 - Don't expect `+C` on indefinite integrals.
-- Don't assume numeric results are exact; `symbolic_*` are, `symbolic_evaluate`
-  and the numeric tools are floating point.
+- Don't assume numeric results are exact; the core `symbolic_*` tools are, but
+  `symbolic_limit`, `symbolic_taylor` and `symbolic_factor` can return
+  decimals or approximations, and `symbolic_evaluate` and the numeric tools are
+  floating point.

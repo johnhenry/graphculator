@@ -10,7 +10,8 @@ agent two things without a browser:
 
 1. **Exact math tools** (16, stateless): a computer algebra system and small
    numeric helpers. Use them instead of doing algebra, calculus or linear
-   algebra "in your head" -- results are exact and re-parseable.
+   algebra "in your head" -- results are re-parseable. Most are exact; limits,
+   Taylor coefficients and some factorings are numeric (see `graphculator-math`).
 2. **Gallery access** (2 read tools, plus 1 optional write tool): browse and
    read saved graph / notebook sessions.
 

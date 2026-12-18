@@ -71,10 +71,20 @@ inputs are size-checked first):
   gives `1.9999990000221217`; `sqrt(x)` from the right at 0 gives `0.001`),
   so round before quoting. Taylor coefficients that are not simple fractions
   print as decimals (`sqrt(1+x)` ends in `- 0.0390625*x^4`); do not present
-  those as exact. An oscillating expression (`cos(1/x)` at 0) is refused.
+  those as exact. `symbolic_factor` can also print decimal roots
+  (`6*x^2+5*x+1` -> `6*((x + 0.3333333333333333)*(x + 0.5))`).
 - **`value: null` from `symbolic_limit` means "no finite value found"**
   (`1/x^2` at 0 is `null`, and so is `x*sin(1/x)` at 0 whose true limit is 0).
-  Never quote it as 0 or as proof of divergence.
+  Never quote it as 0 or as proof of divergence. `cos(1/x)` at 0 is `null`
+  too (it oscillates; there is no refusal).
+- **A divergent limit can look finite.** `1/x` from the right at 0 gives
+  `1000000` and `ln(x)` from the right at 0 gives `-13.815510557964274`: the
+  engine samples near the point, so a large or oddly specific number may mean
+  "diverges". Check with `symbolic_evaluate` at a closer point before quoting.
+- **`symbolic_factor` misses factorings.** It handles a common factor, rational
+  roots and a final quadratic; `x^4+4` (= `(x^2-2*x+2)*(x^2+2*x+2)`) comes back
+  as `4 + x^4`, and so does `x^4+x^2+1`. Unfactored output is not proof that
+  no factoring exists.
 - Size limits give errors you can act on, e.g. `symbolic_expand` of
   `(a+b+c+d+f+g)^8` is refused (about 1.3e+3 terms, over the 300 limit: expand
   in smaller pieces), and `sin(x)*exp(x)/(1+x)` at order 6 is refused with
