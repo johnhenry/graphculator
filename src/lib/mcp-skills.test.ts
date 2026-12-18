@@ -58,8 +58,10 @@ test("skills/get returns one skill by URI, and SKILL.md stays concise", async ()
 
 test("skills cover the real tool names (no stale or invented tools)", async () => {
   const { skills } = await listSkills();
-  const real = new Set(["symbolic_parse", "symbolic_simplify", "symbolic_differentiate", "symbolic_integrate", "symbolic_solve", "symbolic_evaluate", "linalg_solve", "tensor_pipeline", "stats_summary", "gallery_list", "gallery_get", "gallery_save"]);
+  const real = new Set(["symbolic_parse", "symbolic_simplify", "symbolic_differentiate", "symbolic_integrate", "symbolic_solve", "symbolic_evaluate", "symbolic_limit", "symbolic_taylor", "symbolic_expand", "symbolic_factor", "symbolic_substitute", "symbolic_solve_system", "linalg_solve", "linalg_ops", "tensor_pipeline", "stats_summary", "gallery_list", "gallery_get", "gallery_save"]);
   await withHandler(async (h) => {
+    const listed = (await rpc(h, "tools/list", {}, "legacy")).result.tools.map((t: { name: string }) => t.name);
+    for (const n of listed) assert.ok(real.has(n), `tool ${n} is served but not in the skills' expected set`);
     let all = "";
     for (const s of skills) {
       for (const r of s.resources) {

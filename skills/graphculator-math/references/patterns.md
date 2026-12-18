@@ -12,13 +12,29 @@ variable with numeric coefficients. `a*x^2 = 4` (a symbolic coefficient) and
 degree <= 6.` Substitute numbers for the other symbols first, or solve by
 hand and verify with `symbolic_evaluate`.
 
+## Check a limit or series numerically
+`symbolic_limit` and `symbolic_taylor` are approximate. Compare against
+`symbolic_evaluate` near the point (for `sin(x)/x`, evaluate at `x = 0.001`),
+and treat `null` as "unknown", not 0.
+
+## Expand/factor round trip
+`symbolic_factor` then `symbolic_expand` on the result should give back the
+original: `x^3-6*x^2+11*x-6` -> `(x - 1)*(x - 2)*(x - 3)` -> `x^3 - 6*x^2 + 11*x - 6`.
+
+## Linear systems: text or matrix
+Equations written as text (`2*x + y = 5`): `symbolic_solve_system`. A matrix
+`A` and vector `b`: `linalg_solve`; if it errors on singular input, `linalg_ops`
+`rank` shows why. There is no least-squares tool.
+
 ## Row/column reductions with tensor_pipeline
 `{ "data": [[1,2],[3,4]], "ops": [{"op":"sum","axis":0}] }` sums down columns.
 Chain `transpose` then `mean` with `axis` to switch direction. `reshape`
 needs the total element count to stay the same.
 
 ## Large inputs
-Numeric tools reject more than 1,000,000 elements. Summarize with
+Numeric tools reject more than 1,000,000 elements (`linalg_ops` 100 x 100,
+`linalg_solve` 500 x 500). The newer symbolic tools reject expressions over
+2000 characters, and stop a computation after 5 seconds. Summarize with
 `stats_summary` on a sample, or split the work across calls.
 
 ## Don't

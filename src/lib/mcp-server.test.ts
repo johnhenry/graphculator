@@ -28,12 +28,19 @@ test("buildGraphSessionServer: tools/list includes all 9 @johnhenry/math-plus-mc
       "linalg_solve",
       "tensor_pipeline",
       "stats_summary",
+      "symbolic_limit",
+      "symbolic_taylor",
+      "symbolic_expand",
+      "symbolic_factor",
+      "symbolic_substitute",
+      "symbolic_solve_system",
+      "linalg_ops",
       "gallery_list",
       "gallery_get",
     ]) {
       assert.ok(names.includes(expected), `expected tools/list to include "${expected}", got: ${names.join(", ")}`);
     }
-    assert.equal(names.length, 11, `expected exactly 11 tools, got ${names.length}: ${names.join(", ")}`);
+    assert.equal(names.length, 18, `expected exactly 18 tools, got ${names.length}: ${names.join(", ")}`);
   });
 });
 
@@ -81,7 +88,7 @@ test("buildGraphSessionServer: gallery_save is absent from tools/list by default
   assert.equal(process.env.GRAPHCULATOR_ENABLE_MCP_WRITE, undefined, "test isolation precondition -- another test left this set");
   const names = await listTools();
   assert.ok(!names.includes("gallery_save"), `expected gallery_save to be absent, got: ${names.join(", ")}`);
-  assert.equal(names.length, 11);
+  assert.equal(names.length, 18);
 });
 
 test("buildGraphSessionServer: gallery_save appears and round-trips through gallery_get when GRAPHCULATOR_ENABLE_MCP_WRITE=1", async () => {
@@ -89,7 +96,7 @@ test("buildGraphSessionServer: gallery_save appears and round-trips through gall
   try {
     const names = await listTools();
     assert.ok(names.includes("gallery_save"), `expected gallery_save present, got: ${names.join(", ")}`);
-    assert.equal(names.length, 12);
+    assert.equal(names.length, 19);
 
     const state = {
       v: 1,
@@ -117,7 +124,7 @@ test("every tool is served identically in both protocol eras (tools/list names m
   const legacy = (await listTools("legacy")).sort();
   const modern = (await listTools("modern")).sort();
   assert.deepEqual(modern, legacy);
-  assert.equal(modern.length, 11);
+  assert.equal(modern.length, 18);
 });
 
 for (const era of ERAS) {
@@ -161,7 +168,7 @@ test("tool schemas and descriptions are unchanged from the SDK 1.x server (fixtu
   }
 });
 
-test("math tools: a representative call of each of the 9 ported tools matches hand-computed results", async () => {
+test("math tools: a representative call of each of the 9 original tools matches hand-computed results", async () => {
   const j = async (name: string, args: unknown) => JSON.parse((await callTool(name, args)).text);
   assert.deepEqual((await j("symbolic_parse", { expression: "x^2 + y" })).freeVariables.sort(), ["x", "y"]);
   assert.equal((await j("symbolic_simplify", { expression: "x + x" })).text, "2*x");
@@ -314,11 +321,14 @@ test("gallery_list: no arguments returns the same array as before; limit/cursor 
     assert.match(badCursor.text, /Invalid cursor/);
   }));
 
-test("tool annotations: gallery reads and the 9 math tools are read-only+idempotent; gallery_save creates a row", async () => {
+test("tool annotations: gallery reads and all 16 math tools are read-only+idempotent; gallery_save creates a row", async () => {
   const find = (defs: any[], n: string) => defs.find((d) => d.name === n).annotations;
   const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
   const defs = await listToolDefs();
-  for (const n of ["gallery_list", "gallery_get", "symbolic_parse", "symbolic_simplify", "symbolic_differentiate", "symbolic_integrate", "symbolic_solve", "symbolic_evaluate", "linalg_solve", "tensor_pipeline", "stats_summary"]) {
+  assert.equal(defs.length, 18);
+  // every tool in the default list (no exceptions) carries the read-only annotations, whoever supplies them
+  for (const d of defs) assert.deepEqual(d.annotations, readOnly, d.name);
+  for (const n of ["symbolic_limit", "symbolic_taylor", "symbolic_expand", "symbolic_factor", "symbolic_substitute", "symbolic_solve_system", "linalg_ops"]) {
     assert.deepEqual(find(defs, n), readOnly, n);
   }
   const withSave = await withWrite(() => listToolDefs());

@@ -1,8 +1,8 @@
 /**
- * Server-side MCP endpoint (issue #40 item 1): mounts the 9 math tools of
+ * Server-side MCP endpoint (issue #40 item 1): mounts the 16 math tools of
  * @johnhenry/math-plus-mcp (registered via its `registerMathTools`; stateless -- symbolic_parse/simplify/
- * differentiate/integrate/solve/evaluate, linalg_solve, tensor_pipeline,
- * stats_summary) plus two read-only "graph-session" tools on top
+ * differentiate/integrate/solve/evaluate/limit/taylor/expand/factor/substitute/solve_system, linalg_solve,
+ * linalg_ops, tensor_pipeline, stats_summary) plus two read-only "graph-session" tools on top
  * (gallery_list/gallery_get), so an *external* agent gets the math
  * toolbox and can browse saved sessions without a browser -- WebMCP
  * (`useCellGraphTools`) requires being in the page; this doesn't.
@@ -98,8 +98,7 @@ function readPackageVersion(): string {
 }
 export const SERVER_VERSION = readPackageVersion();
 
-const MATH_TOOL_ANNOTATIONS = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
-const GALLERY_READ_ANNOTATIONS = MATH_TOOL_ANNOTATIONS;
+const GALLERY_READ_ANNOTATIONS = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 const GALLERY_SAVE_ANNOTATIONS = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } as const;
 
 /** `llmtm` hub's `LLMTM_HUB_ENABLE_*` convention: an explicit opt-in env var, default OFF. */
@@ -107,22 +106,12 @@ export function isMcpWriteEnabled(): boolean {
   return process.env.GRAPHCULATOR_ENABLE_MCP_WRITE === "1";
 }
 
-/** the 9 math tools plus the graph-session tools -- see this module's doc comment for what's read-only-by-design and what's deferred. */
+/** the 16 math tools plus the graph-session tools -- see this module's doc comment for what's read-only-by-design and what's deferred. */
 export function buildGraphSessionServer(): McpServer {
   const server = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION });
-  // registerMathTools gets a view of the server whose registerTool adds honest annotations (all 9 are pure
-  // functions of their input); an annotation the package sets itself wins. The package's own code is untouched.
-  const mathView = new Proxy(server, {
-    get(target, prop) {
-      if (prop === "registerTool") {
-        return (name: string, config: { annotations?: object }, cb: unknown) =>
-          (target.registerTool as any)(name, { ...config, annotations: { ...MATH_TOOL_ANNOTATIONS, ...config.annotations } }, cb);
-      }
-      const value = Reflect.get(target, prop, target);
-      return typeof value === "function" ? value.bind(target) : value;
-    },
-  });
-  registerMathTools(mathView);
+  // registerMathTools (@johnhenry/math-plus-mcp >= 0.3) annotates all 16 of its tools read-only itself, so no
+  // wrapper is needed here; the "tool annotations" test asserts every tool in tools/list still carries them.
+  registerMathTools(server);
 
   server.registerTool(
     "gallery_list",

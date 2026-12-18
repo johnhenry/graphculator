@@ -40,6 +40,46 @@
     }
   },
   {
+    "name": "linalg_ops",
+    "description": "Matrix operations on number[][] (each dimension at most 100). op 'det' -> {value}; 'rank' -> {rank} (numerical rank); 'inv' -> {inverse} (errors if singular or ill-conditioned); 'matmul' (needs b) -> {shape, result}. det, rank and inv need a square a (rank accepts any rectangular a).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string",
+          "enum": [
+            "det",
+            "inv",
+            "rank",
+            "matmul"
+          ]
+        },
+        "a": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "b": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "required": [
+        "op",
+        "a"
+      ]
+    }
+  },
+  {
     "name": "linalg_solve",
     "description": "Solve the linear system A·x = b exactly (LU with partial pivoting). a: square matrix as number[][]; b: number[]. Returns x as number[].",
     "inputSchema": {
@@ -149,6 +189,42 @@
     }
   },
   {
+    "name": "symbolic_expand",
+    "description": "Expand products and small integer powers of sums, e.g. (x+1)^2*(x-1) -> x^3 + x^2 - x - 1. Powers above 8 are left alone; an expansion estimated to exceed 300 terms is refused. Returns text + LaTeX.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expression": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "expression"
+      ]
+    }
+  },
+  {
+    "name": "symbolic_factor",
+    "description": "Factor a polynomial in a variable (default 'x'): common numeric factor, common power of the variable, rational roots, and a final quadratic. An irreducible remainder is left as is, and a non-polynomial comes back simplified but unfactored. Returns text + LaTeX.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expression": {
+          "type": "string"
+        },
+        "variable": {
+          "default": "x",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "expression"
+      ]
+    }
+  },
+  {
     "name": "symbolic_integrate",
     "description": "Integrate an expression with respect to a variable (default 'x'). Omit lower/upper for the indefinite integral (symbolic text + LaTeX, no '+C'); provide both for a definite integral (number).",
     "inputSchema": {
@@ -176,6 +252,51 @@
     },
     "execution": {
       "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "symbolic_limit",
+    "description": "Limit of an expression as a variable (default 'x') approaches a point: a number, or 'inf' / '-inf'. direction 'left', 'right' or 'both' (default; errors when the two sides visibly disagree, as for abs(x)/x or 1/x at 0). The engine computes limits numerically (L'Hopital on 0/0 forms), so the value is approximate (about 6 digits), and a divergent limit shows as null or a huge number such as 1e6.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expression": {
+          "type": "string"
+        },
+        "variable": {
+          "default": "x",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "point": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "enum": [
+                "inf",
+                "-inf"
+              ]
+            }
+          ]
+        },
+        "direction": {
+          "default": "both",
+          "type": "string",
+          "enum": [
+            "left",
+            "right",
+            "both"
+          ]
+        }
+      },
+      "required": [
+        "expression",
+        "point"
+      ]
     }
   },
   {
@@ -240,6 +361,93 @@
     },
     "execution": {
       "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "symbolic_solve_system",
+    "description": "Solve a square system of LINEAR equations, one per variable (at most 20). Each equation is 'lhs = rhs' or an expression assumed = 0. Returns {solution: {variable: number}}. Nonlinear, singular and under/over-determined systems are errors.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "equations": {
+          "minItems": 1,
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "variables": {
+          "minItems": 1,
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        }
+      },
+      "required": [
+        "equations",
+        "variables"
+      ]
+    }
+  },
+  {
+    "name": "symbolic_substitute",
+    "description": "Replace every occurrence of a variable (default 'x') in an expression by another expression, then simplify, e.g. expression='x^2+y', variable='x', replacement='y+1'. Returns text + LaTeX.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expression": {
+          "type": "string"
+        },
+        "variable": {
+          "default": "x",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "replacement": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "expression",
+        "replacement"
+      ]
+    }
+  },
+  {
+    "name": "symbolic_taylor",
+    "description": "Taylor polynomial of an expression about a center (default 0) up to an order (default 4, maximum 10), in a variable (default 'x'). Coefficients are decimal numbers, so non-dyadic fractions can appear as decimals. Returns text + LaTeX.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expression": {
+          "type": "string"
+        },
+        "variable": {
+          "default": "x",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "center": {
+          "default": 0,
+          "type": "number"
+        },
+        "order": {
+          "default": 4,
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        }
+      },
+      "required": [
+        "expression"
+      ]
     }
   },
   {
