@@ -29,3 +29,27 @@ test("buildReopenUrl: unset or non-http(s) base gives undefined; a path prefix i
   assert.match(buildReopenUrl(seed.kind, seed.state, "https://x.test/app/")!, /^https:\/\/x\.test\/app\/graphing#z:/);
   for (const s of GALLERY_SEEDS) assert.match(buildReopenUrl(s.kind, s.state, "https://x.test")!, /^https:\/\/x\.test\/[a-z0-9]+(\?tab=[a-z-]+)?#z:/, s.id);
 });
+
+test("a rejected state names the field that is actually wrong, not an unrelated array's first element", () => {
+  const seed = GALLERY_SEEDS.find((s) => s.kind === "multi")!;
+  const rows = Array.from({ length: 50 }, () => ({ ...(seed.state as any).rows[0] }));
+  assert.match(validateGallerySave("t", "multi", { ...seed.state, rows, viewport: "bad" })!, /^state\.viewport has the wrong type/);
+  const badRow = rows.map((r, i) => (i === 7 ? { ...r, source: 5 } : r));
+  assert.match(validateGallerySave("t", "multi", { ...seed.state, rows: badRow })!, /^state\.rows\[7\]\.source /);
+});
+
+test("locating the problem in a rejected near-cap state is bounded (one fixed amount of work, not one probe per element)", () => {
+  const seed = GALLERY_SEEDS.find((s) => s.kind === "multi")!;
+  const rows = Array.from({ length: 3000 }, () => ({ ...(seed.state as any).rows[0], source: "x" }));
+  rows[2999] = { source: 5 };
+  const t0 = performance.now();
+  const msg = validateGallerySave("t", "multi", { ...seed.state, rows })!;
+  assert.ok(performance.now() - t0 < 400, `took ${performance.now() - t0}ms`);
+  assert.match(msg, /^state\.rows|^state does not match/);
+});
+
+test("very long object keys are clipped in rejection messages", () => {
+  const seed = GALLERY_SEEDS.find((s) => s.kind === "multi")!;
+  const msg = validateGallerySave("t", "multi", { ...seed.state, ["k".repeat(5000)]: "y".repeat(20001) })!;
+  assert.ok(msg.length < 400, `${msg.length}`);
+});

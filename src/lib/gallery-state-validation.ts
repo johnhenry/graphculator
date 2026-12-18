@@ -56,12 +56,12 @@ function isLoadable(kind: SavedGraphKind, state: unknown): boolean {
 /** Walks the value checking size limits; returns a problem naming the path, or null. */
 function checkLimits(value: unknown, path: string, depth: number): string | null {
   if (typeof value === "string") {
-    return value.length > MAX_STRING_LENGTH ? `${path} is a string of ${value.length} characters (max ${MAX_STRING_LENGTH})` : null;
+    return value.length > MAX_STRING_LENGTH ? `${clip(path)} is a string of ${value.length} characters (max ${MAX_STRING_LENGTH})` : null;
   }
   if (typeof value !== "object" || value === null) return null;
-  if (depth > MAX_DEPTH) return `${path} is nested deeper than ${MAX_DEPTH} levels`;
+  if (depth > MAX_DEPTH) return `${clip(path)} is nested deeper than ${MAX_DEPTH} levels`;
   if (Array.isArray(value)) {
-    if (value.length > MAX_ARRAY_LENGTH) return `${path} has ${value.length} items (max ${MAX_ARRAY_LENGTH})`;
+    if (value.length > MAX_ARRAY_LENGTH) return `${clip(path)} has ${value.length} items (max ${MAX_ARRAY_LENGTH})`;
     for (let i = 0; i < value.length; i++) {
       const p = checkLimits(value[i], `${path}[${i}]`, depth + 1);
       if (p) return p;
@@ -69,7 +69,7 @@ function checkLimits(value: unknown, path: string, depth: number): string | null
     return null;
   }
   const entries = Object.entries(value);
-  if (entries.length > MAX_OBJECT_KEYS) return `${path} has ${entries.length} keys (max ${MAX_OBJECT_KEYS})`;
+  if (entries.length > MAX_OBJECT_KEYS) return `${clip(path)} has ${entries.length} keys (max ${MAX_OBJECT_KEYS})`;
   for (const [k, v] of entries) {
     const p = checkLimits(v, `${path}.${k}`, depth + 1);
     if (p) return p;
@@ -83,43 +83,68 @@ function without<T extends object>(obj: T, key: string): T {
   return copy;
 }
 
-/** Best-effort field path for a state the codec rejected: the first field whose replacement by a known-good value makes it loadable. */
+/** Probing budget for `locateProblem`: loader calls and wall-clock ms, so a rejected 256 KiB state can't hold the event loop. */
+export const MAX_PROBES = 48;
+export const MAX_PROBE_MS = 75;
+const MAX_PATH_CHARS = 160;
+
+const clip = (path: string) => (path.length > MAX_PATH_CHARS ? `${path.slice(0, MAX_PATH_CHARS)}...` : path);
+
+/**
+ * Best-effort field path for a state the codec rejected. A top-level field is
+ * the culprit if replacing it with the known-good seed value (or dropping it)
+ * makes the state loadable; only then is that field searched further (array
+ * elements, then the keys of the first bad element). Work is bounded by
+ * MAX_PROBES loader calls / MAX_PROBE_MS: past that, a generic message.
+ */
 function locateProblem(kind: SavedGraphKind, state: Record<string, unknown>): string {
   const template = GALLERY_SEEDS.find((s) => s.kind === kind)?.state as unknown as Record<string, unknown> | undefined;
-  const describe = (path: string, present: boolean) => `${path} ${present ? "has the wrong type or value" : "is missing"}`;
-  // An array field: isolate each element to find the first bad one, then the bad key inside it.
-  for (const [key, value] of Object.entries(state)) {
-    if (!Array.isArray(value) || (template && !(key in template))) continue;
-    const isolate = (el: unknown) => ({ ...state, [key]: [el] });
-    const good = value.find((el) => isLoadable(kind, isolate(el))) ?? (Array.isArray(template?.[key]) ? (template![key] as unknown[])[0] : undefined);
-    for (let i = 0; i < value.length; i++) {
-      const el = value[i];
-      if (isLoadable(kind, isolate(el))) continue;
-      if (typeof el === "object" && el !== null && !Array.isArray(el) && typeof good === "object" && good !== null) {
-        for (const sub of new Set([...Object.keys(good), ...Object.keys(el)])) {
-          const swapped = sub in good ? { ...el, [sub]: (good as any)[sub] } : without(el, sub);
-          if (isLoadable(kind, isolate(swapped))) return describe(`state.${key}[${i}].${sub}`, sub in el);
+  const generic = `state does not match the "${kind}" shape (check state.v)`;
+  const deadline = performance.now() + MAX_PROBE_MS;
+  let probes = 0;
+  class OutOfBudget extends Error {}
+  const loadable = (candidate: unknown): boolean => {
+    if (probes++ >= MAX_PROBES || performance.now() > deadline) throw new OutOfBudget();
+    return isLoadable(kind, candidate);
+  };
+  const describe = (path: string, present: boolean) => `${clip(path)} ${present ? "has the wrong type or value" : "is missing"}`;
+  try {
+    for (const key of new Set([...Object.keys(template ?? {}), ...Object.keys(state)])) {
+      const fixed = template && key in template ? { ...state, [key]: template[key] } : without(state, key);
+      if (!loadable(fixed)) continue;
+      const value = state[key];
+      if (!Array.isArray(value)) return describe(`state.${key}`, key in state);
+      // Everything outside `key` is fine, so an isolated element loads exactly when that element is good.
+      const isolate = (el: unknown) => ({ ...state, [key]: [el] });
+      const goodEl = (template?.[key] as unknown[] | undefined)?.[0];
+      for (let i = 0; i < value.length; i++) {
+        const el = value[i];
+        if (loadable(isolate(el))) continue;
+        if (typeof el === "object" && el !== null && !Array.isArray(el) && typeof goodEl === "object" && goodEl !== null) {
+          for (const sub of new Set([...Object.keys(goodEl), ...Object.keys(el)])) {
+            const swapped = sub in goodEl ? { ...el, [sub]: (goodEl as any)[sub] } : without(el, sub);
+            if (loadable(isolate(swapped))) return describe(`state.${key}[${i}].${sub}`, sub in el);
+          }
         }
+        return `${clip(`state.${key}[${i}]`)} is not a valid entry`;
       }
-      return `state.${key}[${i}] is not a valid entry`;
+      return describe(`state.${key}`, true);
     }
+  } catch (e) {
+    if (!(e instanceof OutOfBudget)) throw e;
   }
-  // A top-level field is the culprit if swapping in the known-good value (or dropping it) makes the state loadable.
-  for (const key of new Set([...Object.keys(template ?? {}), ...Object.keys(state)])) {
-    const fixed = template && key in template ? { ...state, [key]: template[key] } : without(state, key);
-    if (isLoadable(kind, fixed)) return describe(`state.${key}`, key in state);
-  }
-  return `state does not match the "${kind}" shape (check state.v)`;
+  return generic;
 }
 
 /** Returns a message naming the problem, or null when the save is acceptable. */
 export function validateGallerySave(title: string, kind: SavedGraphKind, state: unknown): string | null {
   if (title.length > MAX_TITLE_LENGTH) return `title is ${title.length} characters (max ${MAX_TITLE_LENGTH})`;
   if (typeof state !== "object" || state === null || Array.isArray(state)) return "state must be a JSON object";
-  const size = Buffer.byteLength(JSON.stringify(state), "utf8");
-  if (size > MAX_STATE_BYTES) return `state is ${size} bytes (max ${MAX_STATE_BYTES})`;
+  // Depth/width limits first: they are cheap and keep JSON.stringify below from recursing on a hostile shape.
   const limit = checkLimits(state, "state", 0);
   if (limit) return limit;
+  const size = Buffer.byteLength(JSON.stringify(state), "utf8");
+  if (size > MAX_STATE_BYTES) return `state is ${size} bytes (max ${MAX_STATE_BYTES})`;
   if (!isLoadable(kind, state)) return locateProblem(kind, state as Record<string, unknown>);
   return null;
 }
