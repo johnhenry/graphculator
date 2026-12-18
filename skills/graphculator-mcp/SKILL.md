@@ -1,6 +1,6 @@
 ---
 name: graphculator-mcp
-description: How to use the graphculator MCP server (the app's /api/mcp endpoint, formerly named mallory) well. Start here to learn which of its 11 tools to call, in what order, and how to recover from errors. Covers exact symbolic math, numeric linear algebra and statistics, and read access to saved graphs.
+description: How to use the graphculator MCP server (the app's /api/mcp endpoint, formerly named mallory) well. Start here to learn which of its 18 tools to call, in what order, and how to recover from errors. Covers exact symbolic math, numeric linear algebra and statistics, and read access to saved graphs.
 ---
 
 # Using the graphculator MCP server
@@ -8,9 +8,10 @@ description: How to use the graphculator MCP server (the app's /api/mcp endpoint
 graphculator is an interactive graphing calculator. Its MCP endpoint gives an
 agent two things without a browser:
 
-1. **Exact math tools** (9, stateless): a computer algebra system and small
+1. **Exact math tools** (16, stateless): a computer algebra system and small
    numeric helpers. Use them instead of doing algebra, calculus or linear
-   algebra "in your head" -- results are exact and re-parseable.
+   algebra "in your head" -- results are re-parseable. Most are exact; limits,
+   Taylor coefficients and some factorings are numeric (see `graphculator-math`).
 2. **Gallery access** (2 read tools, plus 1 optional write tool): browse and
    read saved graph / notebook sessions.
 
@@ -21,8 +22,8 @@ between calls. Each call must include everything it needs.
 
 - You need a derivative, integral, simplification or equation solution that
   must be right: use the `symbolic_*` tools. See the `graphculator-math` skill.
-- You need to solve `A x = b`, or summarize a list of numbers: `linalg_solve`,
-  `stats_summary`.
+- You need to solve `A x = b`, take a determinant, rank, inverse or product,
+  or summarize a list of numbers: `linalg_solve`, `linalg_ops`, `stats_summary`.
 - The user refers to a graph, notebook or example saved in graphculator:
   use the Gallery tools. See the `graphculator-gallery` skill.
 - You do NOT need this server for plain arithmetic, or for anything that needs
@@ -38,7 +39,13 @@ between calls. Each call must include everything it needs.
 | Indefinite or definite integral | `symbolic_integrate` |
 | Solve an equation | `symbolic_solve` |
 | Plug in numbers | `symbolic_evaluate` |
-| Linear system | `linalg_solve` |
+| Limit (numeric, approximate) | `symbolic_limit` |
+| Taylor polynomial (order 0-10) | `symbolic_taylor` |
+| Expand products / factor a polynomial | `symbolic_expand`, `symbolic_factor` |
+| Replace a variable by an expression | `symbolic_substitute` |
+| Linear equations written as text | `symbolic_solve_system` |
+| Linear system `A x = b` (errors if singular) | `linalg_solve` |
+| det / rank / inverse / matrix product | `linalg_ops` |
 | Matrix reductions / elementwise ops | `tensor_pipeline` |
 | Count, mean, std, min, max, median | `stats_summary` |
 | List saved sessions | `gallery_list` |
@@ -78,6 +85,12 @@ input and call again. Common ones are in `references/errors.md`.
   most 16 steps.
 - Indefinite integrals omit `+C`.
 - `symbolic_solve` handles polynomial equations up to degree 6.
+- `symbolic_limit`, `symbolic_taylor`, `symbolic_expand`, `symbolic_factor`,
+  `symbolic_substitute`, `symbolic_solve_system` and `linalg_ops` run in a
+  worker thread with a 5 second limit; limits and Taylor coefficients can be
+  approximate and a limit of `null` means "no finite value found".
+- `linalg_solve` returns `{ x, residualNorm }` and errors on non-square or
+  singular input.
 - `variable` defaults to `x` everywhere; pass it when you use another symbol.
 
 ## More

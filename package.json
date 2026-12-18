@@ -21,7 +21,7 @@
     "@johnhenry/math-plus-fft": "^0.0.0",
     "@johnhenry/math-plus-frame-arrow": "^0.0.0",
     "@johnhenry/math-plus-image": "^0.0.0",
-    "@johnhenry/math-plus-mcp": "^0.2.0",
+    "@johnhenry/math-plus-mcp": "^0.3.0",
     "@johnhenry/math-plus-signal": "^0.0.0",
     "@johnhenry/math-plus-tensor-autograd": "^0.0.0",
     "@johnhenry/math-plus-tensor-core": "^0.0.0",
