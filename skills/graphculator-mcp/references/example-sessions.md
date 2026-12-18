@@ -30,6 +30,6 @@ populationStd, sampleStd, min, max, median.
 
 ## Read a saved graph
 
-1. `gallery_list` `{}` -> array of `{ id, title, kind, createdAt, readOnly? }`
+1. `gallery_list` `{}` -> array of `{ id, title, kind, createdAt, readOnly? }` (up to 50; pass `cursor` from the "More entries remain" note for the rest)
 2. `gallery_get` `{ "id": "seed-multi-1" }` -> the full state JSON
    (`rows` with the plotted expressions, `viewport`, `mode`).
