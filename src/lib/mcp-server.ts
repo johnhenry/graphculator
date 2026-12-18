@@ -47,11 +47,14 @@
  * calls" for its own tools, so per-request server construction costs
  * nothing extra to keep consistent.
  */
+import { readFileSync } from "node:fs";
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { registerMathTools } from "@johnhenry/math-plus-mcp";
 import { err, ok } from "./mcp-result.ts";
+import { buildReopenUrl } from "./gallery-links.ts";
 import { GALLERY_SEEDS } from "./gallery-seeds.ts";
+import { validateGallerySave } from "./gallery-state-validation.ts";
 import {
   getGalleryDb,
   getSavedGraphRecordState,
@@ -75,6 +78,30 @@ const SAVED_GRAPH_KINDS: SavedGraphKind[] = [
   "complex",
 ];
 
+export const SERVER_NAME = "graphculator";
+export const DEFAULT_LIST_LIMIT = 50;
+export const MAX_LIST_LIMIT = 200;
+
+/** Version comes from package.json (found relative to this module, in src/lib or dist/server). */
+function readPackageVersion(): string {
+  let dir = new URL(".", import.meta.url);
+  for (let i = 0; i < 6; i++) {
+    try {
+      const pkg = JSON.parse(readFileSync(new URL("package.json", dir), "utf8")) as { name?: string; version?: string };
+      if (pkg.name === "graphculator" && typeof pkg.version === "string") return pkg.version;
+    } catch {
+      // keep walking up
+    }
+    dir = new URL("../", dir);
+  }
+  return "0.0.0";
+}
+export const SERVER_VERSION = readPackageVersion();
+
+const MATH_TOOL_ANNOTATIONS = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
+const GALLERY_READ_ANNOTATIONS = MATH_TOOL_ANNOTATIONS;
+const GALLERY_SAVE_ANNOTATIONS = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } as const;
+
 /** `llmtm` hub's `LLMTM_HUB_ENABLE_*` convention: an explicit opt-in env var, default OFF. */
 export function isMcpWriteEnabled(): boolean {
   return process.env.GRAPHCULATOR_ENABLE_MCP_WRITE === "1";
@@ -82,20 +109,53 @@ export function isMcpWriteEnabled(): boolean {
 
 /** the 9 math tools plus the graph-session tools -- see this module's doc comment for what's read-only-by-design and what's deferred. */
 export function buildGraphSessionServer(): McpServer {
-  const server = new McpServer({ name: "@johnhenry/math-plus-mcp", version: "0.0.0" });
-  registerMathTools(server);
+  const server = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION });
+  // registerMathTools gets a view of the server whose registerTool adds honest annotations (all 9 are pure
+  // functions of their input); an annotation the package sets itself wins. The package's own code is untouched.
+  const mathView = new Proxy(server, {
+    get(target, prop) {
+      if (prop === "registerTool") {
+        return (name: string, config: { annotations?: object }, cb: unknown) =>
+          (target.registerTool as any)(name, { ...config, annotations: { ...MATH_TOOL_ANNOTATIONS, ...config.annotations } }, cb);
+      }
+      const value = Reflect.get(target, prop, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  registerMathTools(mathView);
 
   server.registerTool(
     "gallery_list",
     {
       description:
-        "List every saved graph/notebook session in the Gallery (both user-saved documents and the built-in curated seeds), newest first. Each entry has an id, title, kind, and createdAt -- use gallery_get with an id to read a session's full state.",
-      inputSchema: {},
+        "List saved graph/notebook sessions in the Gallery (both user-saved documents and the built-in curated seeds), newest first (ties by id). Each entry has an id, title, kind, and createdAt -- use gallery_get with an id to read a session's full state. Optional paging: `limit` (1-200, default 50) and `cursor` (the nextCursor from a previous call). When more entries remain, a second text block gives the cursor to pass next.",
+      inputSchema: {
+        limit: z.number().int().min(1).max(MAX_LIST_LIMIT).optional(),
+        cursor: z.string().optional(),
+      },
+      annotations: GALLERY_READ_ANNOTATIONS,
     },
-    async () => {
+    async ({ limit, cursor }) => {
       try {
+        let offset = 0;
+        if (cursor !== undefined) {
+          if (!/^\d{1,9}$/.test(cursor)) throw new Error(`Invalid cursor "${cursor}": pass the nextCursor from a previous gallery_list call.`);
+          offset = Number(cursor);
+        }
+        const pageSize = limit ?? DEFAULT_LIST_LIMIT;
         const db = await getGalleryDb();
-        return ok(mergeGallerySummaries(listSavedGraphRecords(db)));
+        const all = mergeGallerySummaries(listSavedGraphRecords(db)).sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+        const page = all.slice(offset, offset + pageSize);
+        const result = ok(page);
+        const next = offset + pageSize;
+        if (next < all.length) {
+          return {
+            ...result,
+            content: [...result.content, { type: "text" as const, text: `More entries remain (${all.length} total). Call gallery_list again with cursor "${next}".` }],
+            _meta: { nextCursor: String(next), total: all.length },
+          };
+        }
+        return result;
       } catch (e) {
         return err(e);
       }
@@ -107,6 +167,7 @@ export function buildGraphSessionServer(): McpServer {
     {
       description: "Read a saved graph/notebook session's full state by id (from gallery_list). Returns the exact SavedGraphState JSON the panel itself would hydrate from.",
       inputSchema: { id: z.string() },
+      annotations: GALLERY_READ_ANNOTATIONS,
     },
     async ({ id }) => {
       try {
@@ -127,19 +188,24 @@ export function buildGraphSessionServer(): McpServer {
       "gallery_save",
       {
         description:
-          "Save a new graph/notebook session to the Gallery, returning its id. DISABLED by default -- only present when the server has GRAPHCULATOR_ENABLE_MCP_WRITE=1 set. `state` must be the exact SavedGraphState JSON shape for `kind` (the same shape gallery_get returns for an existing session of that kind).",
+          "Save a new graph/notebook session to the Gallery, returning its id. DISABLED by default -- only present when the server has GRAPHCULATOR_ENABLE_MCP_WRITE=1 set. `state` must be the exact SavedGraphState JSON shape for `kind` (the same shape gallery_get returns for an existing session of that kind); it is validated against the app's own loader for that kind and size-limited, and a rejected state is not stored. Returns { id } plus, when the server has GRAPHCULATOR_PUBLIC_URL configured, a `url` that opens the graph.",
         inputSchema: {
           title: z.string(),
           kind: z.enum(SAVED_GRAPH_KINDS as [SavedGraphKind, ...SavedGraphKind[]]),
           state: z.record(z.string(), z.unknown()),
         },
+        annotations: GALLERY_SAVE_ANNOTATIONS,
       },
       async ({ title, kind, state }) => {
         try {
+          const problem = validateGallerySave(title, kind, state);
+          if (problem) throw new Error(`Rejected, nothing saved: ${problem}.`);
           const db = await getGalleryDb();
           const id = crypto.randomUUID();
-          insertSavedGraphRecord(db, { id, title: title.trim() || "Untitled", kind, createdAt: Date.now(), state: state as unknown as SavedGraphState });
-          return ok({ id });
+          const saved = state as unknown as SavedGraphState;
+          insertSavedGraphRecord(db, { id, title: title.trim() || "Untitled", kind, createdAt: Date.now(), state: saved });
+          const url = buildReopenUrl(kind, saved);
+          return ok(url === undefined ? { id } : { id, url });
         } catch (e) {
           return err(e);
         }

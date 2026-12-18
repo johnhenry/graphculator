@@ -71,3 +71,24 @@ export async function listTools(era: Era = "legacy"): Promise<string[]> {
     return body.result.tools.map((t: { name: string }) => t.name);
   });
 }
+
+/** Like callTool but returns the whole result (all content blocks, _meta) and the raw tools/list entries are available via listToolDefs. */
+export async function callToolRaw(name: string, args: unknown, era: Era = "legacy"): Promise<any> {
+  return withHandler(async (h) => {
+    const body = await rpc(h, "tools/call", { name, arguments: args }, era);
+    assert.ok(body.result, `expected a result, got ${JSON.stringify(body)}`);
+    return body.result;
+  });
+}
+
+export async function listToolDefs(era: Era = "legacy"): Promise<any[]> {
+  return withHandler(async (h) => (await rpc(h, "tools/list", {}, era)).result.tools);
+}
+
+export async function initializeInfo(): Promise<{ name: string; version: string }> {
+  return withHandler(async (h) => {
+    const body = await rpc(h, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "0" } }, "legacy");
+    assert.ok(body.result, `expected a result, got ${JSON.stringify(body)}`);
+    return body.result.serverInfo;
+  });
+}

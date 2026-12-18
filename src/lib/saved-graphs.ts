@@ -164,7 +164,8 @@ export async function getGalleryDb(): Promise<DatabaseSync> {
   const { DatabaseSync: DatabaseSyncCtor } = await import("node:sqlite");
   const path = await import("node:path");
   const { promises: fs } = await import("node:fs");
-  const dataDir = path.join(process.cwd(), "data");
+  // GRAPHCULATOR_DATA_DIR lets tests (and operators) point the store elsewhere; default is ./data.
+  const dataDir = process.env.GRAPHCULATOR_DATA_DIR || path.join(process.cwd(), "data");
   await fs.mkdir(dataDir, { recursive: true });
   const db = new DatabaseSyncCtor(path.join(dataDir, "saved-graphs.sqlite"));
   ensureSavedGraphsSchema(db);

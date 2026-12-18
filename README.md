@@ -50,8 +50,22 @@ which regenerates `public/favicon.svg`, `favicon.ico`, `apple-touch-icon.png`,
 
 `/api/mcp` is an MCP server (`@modelcontextprotocol/server` 2.x, served with
 `createMcpHandler`; 2026-07-28 protocol plus a stateless fallback for 2025-era
-clients). It exposes 9 math tools and the Gallery tools (`gallery_save` only
-when `GRAPHCULATOR_ENABLE_MCP_WRITE=1`).
+clients). It identifies itself as `graphculator` (version from `package.json`)
+and exposes 9 math tools and the Gallery tools (`gallery_save` only when
+`GRAPHCULATOR_ENABLE_MCP_WRITE=1`; leave it unset unless you need writes).
+
+- `gallery_list` takes optional `limit` (1-200, default 50) and `cursor`; the
+  default cap means a gallery of more than 50 entries is returned in pages.
+- `gallery_save` validates `state` against the app's own loader for its `kind`
+  and rejects malformed or oversized states (256 KiB) with an error naming the
+  field; nothing is stored. When `GRAPHCULATOR_PUBLIC_URL` (e.g.
+  `https://graphs.example.org`) is set, its result includes a `url` that opens
+  the graph; when unset, no `url` is returned.
+- Tools carry honest annotations: both gallery reads and all 9 math tools are
+  read-only and idempotent; `gallery_save` is not read-only (it creates a row),
+  not destructive, not idempotent.
+- `GRAPHCULATOR_DATA_DIR` (default `./data`) is where `saved-graphs.sqlite`
+  lives; tests point it at a temp directory.
 
 It also serves agent skills through the MCP Skills extension (SEP-2640,
 `io.modelcontextprotocol/skills`). The skills live in `skills/<name>/SKILL.md`

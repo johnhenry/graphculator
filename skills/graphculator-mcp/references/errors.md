@@ -12,6 +12,8 @@ Every tool failure is a result with `isError: true` and `Error: <message>`.
 | `a rows must all have the same length` / `must be a non-empty 2-D array` | Ragged or empty matrix | Fix the matrix; pass a square `a` to `linalg_solve` (a non-square one is not rejected but its output is meaningless) |
 | `... exceeds the 1000000-element cap` | Input too large | Reduce the input |
 | `Unknown or deleted saved graph.` | `gallery_get` id not found | Call `gallery_list` and use an id from it |
+| `Invalid cursor "<x>": ...` | `gallery_list` cursor was not one returned by a previous call | Omit `cursor`, or pass the `nextCursor` value exactly |
+| `Rejected, nothing saved: <path> ...` | `gallery_save` state failed validation or a size limit | Fix the named field, starting from a `gallery_get` template; see `graphculator-gallery` |
 
 If an argument fails schema validation (wrong type, missing field) the result
 is also `isError: true`, with text starting `Input validation error: Invalid
