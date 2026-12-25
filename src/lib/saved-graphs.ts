@@ -164,10 +164,12 @@ export async function getGalleryDb(): Promise<DatabaseSync> {
   const { DatabaseSync: DatabaseSyncCtor } = await import("node:sqlite");
   const path = await import("node:path");
   const { promises: fs } = await import("node:fs");
-  // GRAPHCULATOR_DATA_DIR lets tests (and operators) point the store elsewhere; default is ./data.
+  // GRAPHCULATOR_DATA_DIR points the store at a persistent mount (see README "Persistent storage") or, in tests, a temp dir; default is ./data.
   const dataDir = process.env.GRAPHCULATOR_DATA_DIR || path.join(process.cwd(), "data");
   await fs.mkdir(dataDir, { recursive: true });
   const db = new DatabaseSyncCtor(path.join(dataDir, "saved-graphs.sqlite"));
+  // On a persistent mount the old and new container briefly share this file during a zero-downtime deploy: wait for a lock instead of failing at once.
+  db.exec("PRAGMA busy_timeout = 5000");
   ensureSavedGraphsSchema(db);
 
   const legacyJsonPath = path.join(dataDir, "saved-graphs.json");

@@ -80,3 +80,39 @@ with the tools; `src/lib/mcp-skills.test.ts` fails on unknown tool names.
 Deployed at `graphculator.johnhenry.me` via Nixpacks. Push to `main`
 to trigger a build; see `nixpacks.toml` and `Procfile`.
 
+### Persistent storage
+
+The shared gallery and the `/s/:id` short links live in one SQLite file,
+`saved-graphs.sqlite`, in the directory named by `GRAPHCULATOR_DATA_DIR`
+(default `./data`, which is `/app/data` in the deployed container). A container's
+own filesystem is replaced on every deploy, so **without a mount both are lost
+each time the app is redeployed**. On Dokku, for an app called `<app>`:
+
+```bash
+# 1. Make the host directory.
+dokku storage:ensure-directory <app>
+
+# 2. Keep what is there now. Do this BEFORE the next deploy or restart: the
+#    current file exists only inside the running container.
+docker cp <running web container>:/app/data/. /var/lib/dokku/data/storage/<app>/
+
+# 3. Mount it and point the app at it.
+dokku storage:mount <app> /var/lib/dokku/data/storage/<app>:/data
+dokku config:set --no-restart <app> GRAPHCULATOR_DATA_DIR=/data
+dokku ps:rebuild <app>
+```
+
+To check it, publish a gallery entry and create a short link, run
+`dokku ps:rebuild <app>` again, and confirm that both still open. Then remove the
+"cleared whenever the app is redeployed" wording from `src/routes/_app/gallery.tsx`.
+
+Back up with `npm run backup:data -- <directory>`, which writes a consistent,
+timestamped copy of the database while the app is running. It never overwrites or
+deletes anything, so prune old copies yourself. Nightly, from the host's crontab:
+
+```bash
+0 3 * * * dokku run <app> npm run backup:data -- /data/backups
+```
+
+A copy on the same disk does not protect against losing that disk; copy
+`backups/` elsewhere as well.
