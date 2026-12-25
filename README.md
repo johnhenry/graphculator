@@ -61,6 +61,9 @@ and exposes 16 math tools (from `@johnhenry/math-plus-mcp`) and the Gallery tool
   field; nothing is stored. When `GRAPHCULATOR_PUBLIC_URL` (e.g.
   `https://graphs.example.org`) is set, its result includes a `url` that opens
   the graph; when unset, no `url` is returned.
+- The app's own "Publish to shared gallery" button goes through the same
+  validation. The gallery as a whole is capped at 2,000 entries and 64 MiB;
+  past that, publishing is refused until an entry is deleted.
 - Tools carry honest annotations: both gallery reads and all 16 math tools are
   read-only and idempotent (the math package annotates its own tools; nothing wraps them here); `gallery_save` is not read-only (it creates a row),
   not destructive, not idempotent.
