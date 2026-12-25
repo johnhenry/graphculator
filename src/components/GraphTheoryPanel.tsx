@@ -32,6 +32,7 @@ import {
   encodeGraphTheoryState,
   type GraphTheoryState,
 } from "../lib/graph-theory-state.ts";
+import { drawHiDpi } from "../lib/hi-dpi-canvas.ts";
 import { COARSE_POINTER_HIT_RADIUS_MULTIPLIER, isCoarsePointer } from "../lib/pointer-media.ts";
 import { canvasEventPoint, toDataX, toDataY, toScreenX, toScreenY, type Viewport } from "../lib/viewport.ts";
 import { frobeniusNormalForm, type FrobeniusResult } from "../lib/frobenius.ts";
@@ -293,9 +294,7 @@ export function drawCondensationView(ctx: CanvasRenderingContext2D, width: numbe
 function CondensationView({ condensedGraph, members }: { condensedGraph: Graph<string> | null; members: Map<string, string[]> }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
-    const ctx = canvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    drawCondensationView(ctx, CONDENSATION_SIZE, CONDENSATION_SIZE, condensedGraph);
+    drawHiDpi(canvasRef.current, CONDENSATION_SIZE, CONDENSATION_SIZE, (ctx) => drawCondensationView(ctx, CONDENSATION_SIZE, CONDENSATION_SIZE, condensedGraph));
   }, [condensedGraph]);
   if (!condensedGraph) return null;
   return (
@@ -566,24 +565,20 @@ export function GraphTheoryPanel({ cellId = "graph-theory-1" }: { cellId?: strin
   }, [graph]);
 
   useEffect(() => {
-    const ctx = canvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    drawGraphTheoryPanel(ctx, WIDTH, HEIGHT, graphResult, algorithmResult, startVertex, vertexPositions, showEditor, showAnimation, currentStep, sccIndex);
+    drawHiDpi(canvasRef.current, WIDTH, HEIGHT, (ctx) => drawGraphTheoryPanel(ctx, WIDTH, HEIGHT, graphResult, algorithmResult, startVertex, vertexPositions, showEditor, showAnimation, currentStep, sccIndex));
   }, [graphResult, algorithmResult, startVertex, vertexPositions, showEditor, showAnimation, currentStep, sccIndex]);
 
   useEffect(() => {
-    const ctx = heatmapCanvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    ctx.clearRect(0, 0, HEATMAP_SIZE, HEATMAP_SIZE);
-    if (!analysis.ok) return;
-    const { matrix, order } = analysis.value.adjacencyMatrix;
-    drawHeatmap(ctx, matrix, order, HEATMAP_SIZE, HEATMAP_SIZE);
+    drawHiDpi(heatmapCanvasRef.current, HEATMAP_SIZE, HEATMAP_SIZE, (ctx) => {
+      ctx.clearRect(0, 0, HEATMAP_SIZE, HEATMAP_SIZE);
+      if (!analysis.ok) return;
+      const { matrix, order } = analysis.value.adjacencyMatrix;
+      drawHeatmap(ctx, matrix, order, HEATMAP_SIZE, HEATMAP_SIZE);
+    });
   }, [analysis]);
 
   useEffect(() => {
-    const ctx = frobeniusCanvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    drawFrobeniusHeatmap(ctx, HEATMAP_SIZE, HEATMAP_SIZE, frobenius, analysis.ok ? analysis.value.adjacencyMatrix.order : []);
+    drawHiDpi(frobeniusCanvasRef.current, HEATMAP_SIZE, HEATMAP_SIZE, (ctx) => drawFrobeniusHeatmap(ctx, HEATMAP_SIZE, HEATMAP_SIZE, frobenius, analysis.ok ? analysis.value.adjacencyMatrix.order : []));
   }, [frobenius, analysis]);
 
   // Interactive editor (issue #24's remaining scope, item 1): click empty

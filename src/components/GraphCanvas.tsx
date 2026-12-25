@@ -4,6 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { CellGraph } from "@johnhenry/math";
 import { cellIds, TIME_CELL, workspaceValueCellId, type CellIds } from "../lib/cell-ids.ts";
+import { drawHiDpi } from "../lib/hi-dpi-canvas.ts";
 import { getWorkspaceGraph } from "../lib/workspace-graph.ts";
 import { resolveChatCommand, type ChatCommandContext } from "../lib/chat-commands.ts";
 import { getExportVideoJob, renderExportPreviewFrame, startExportVideoJob, type ExportVideoInput } from "../lib/export-video.ts";
@@ -754,10 +755,7 @@ export function GraphCanvas({
   useTimelinePlayback(graph, playing, loop, speed, duration, setPlaying);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    const ctx = canvas?.getContext("2d");
-    if (!ctx) return;
-    drawGraphCanvas(ctx, WIDTH, HEIGHT, { viewport, scatter, regionMask, showArea, area, path, showExtrema, extrema, point });
+    drawHiDpi(canvasRef.current, WIDTH, HEIGHT, (ctx) => drawGraphCanvas(ctx, WIDTH, HEIGHT, { viewport, scatter, regionMask, showArea, area, path, showExtrema, extrema, point }));
   }, [path, point, scatter, viewport, regionMask, showArea, area, showExtrema, extrema]);
 
   /** Copies a pending live-viewport override into the real, sampled-against viewport (the gesture-end resample) and clears the override -- shared by pan/pinch release and the wheel-zoom debounce below. */

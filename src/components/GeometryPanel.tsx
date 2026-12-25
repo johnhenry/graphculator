@@ -1,5 +1,6 @@
 import { type PointerEvent, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { type AngleUnit, angleUnitSuffix, formatAngle, getAngleUnit, radiansToUnit, setAngleUnit, subscribeToAngleUnit, unitToDegrees, unitToRadians } from "../lib/angle-unit.ts";
+import { drawHiDpi } from "../lib/hi-dpi-canvas.ts";
 import { addLocalSave } from "../lib/local-saves.ts";
 import { AlgebraView } from "./AlgebraView.tsx";
 import { PngExportButton } from "./PngExportButton.tsx";
@@ -1583,10 +1584,10 @@ export function GeometryPanel({ graph: externalGraph, syncUrl = true, cellId = "
   const ikEndEffectorId = ikChain && ikChain.length > 0 ? (ikChain[ikChain.length - 1] as string) : null;
 
   useEffect(() => {
-    const ctx = canvasRef.current?.getContext("2d");
-    if (!ctx) return;
     const redraw = () =>
-      drawGeometryPanel(ctx, WIDTH, HEIGHT, graph, listIds, pending, pendingAngle, pendingPolygon, angleUnit, selected, ikEndEffectorId);
+      drawHiDpi(canvasRef.current, WIDTH, HEIGHT, (ctx) =>
+        drawGeometryPanel(ctx, WIDTH, HEIGHT, graph, listIds, pending, pendingAngle, pendingPolygon, angleUnit, selected, ikEndEffectorId),
+      );
     redraw();
     return graph.subscribeAll(redraw);
     // `pending`/`pendingAngle`/`pendingPolygon`/`angleUnit`/`selected`/

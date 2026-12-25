@@ -1,4 +1,5 @@
 import { Distributions, Statistics, Vector } from "@johnhenry/math";
+import { drawHiDpi } from "../lib/hi-dpi-canvas.ts";
 import { addLocalSave } from "../lib/local-saves.ts";
 import { useEffect, useRef, useState } from "react";
 import { cellIdsStatistics, type CellIdsStatistics } from "../lib/cell-ids.ts";
@@ -430,15 +431,11 @@ function StatisticsDataset({ graph, rowId, onRemove }: { graph: CellGraph; rowId
   }
 
   useEffect(() => {
-    const ctx = smoothingCanvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    drawStatisticsSmoothingPanel(ctx, SMOOTHING_WIDTH, SMOOTHING_HEIGHT, smoothingResult, color);
+    drawHiDpi(smoothingCanvasRef.current, SMOOTHING_WIDTH, SMOOTHING_HEIGHT, (ctx) => drawStatisticsSmoothingPanel(ctx, SMOOTHING_WIDTH, SMOOTHING_HEIGHT, smoothingResult, color));
   }, [smoothingResult, color]);
 
   useEffect(() => {
-    const ctx = residualCanvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    drawStatisticsResidualPanel(ctx, SMOOTHING_WIDTH, SMOOTHING_HEIGHT, smoothingResult, smoothingShowResidual, color);
+    drawHiDpi(residualCanvasRef.current, SMOOTHING_WIDTH, SMOOTHING_HEIGHT, (ctx) => drawStatisticsResidualPanel(ctx, SMOOTHING_WIDTH, SMOOTHING_HEIGHT, smoothingResult, smoothingShowResidual, color));
   }, [smoothingResult, smoothingShowResidual, color]);
 
   if (!visible) {

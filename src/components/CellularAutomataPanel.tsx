@@ -45,6 +45,7 @@ import {
 import { CellGraph } from "@johnhenry/math";
 import { cellIdsCellularAutomata, TIME_CELL, type CellIdsCellularAutomata } from "../lib/cell-ids.ts";
 import { startCa2dExportJob, startCa3dExportJob } from "../lib/export-ca-video.ts";
+import { fitRendererToDisplay } from "../lib/hi-dpi-canvas.ts";
 import { getThemeColors, subscribeToThemeChange } from "../lib/theme-colors.ts";
 import { useCell } from "../lib/use-cell.ts";
 import { useTimelinePlayback } from "../lib/use-timeline-playback.ts";
@@ -295,7 +296,7 @@ function VoxelSpacetimeView({ spacetime }: { spacetime: Spacetime2D | null }) {
     cameraRef.current = camera;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-    renderer.setSize(VOXEL_VIEW_SIZE, VOXEL_VIEW_SIZE, false);
+    const releaseDisplayFit = fitRendererToDisplay(renderer, VOXEL_VIEW_SIZE, VOXEL_VIEW_SIZE, scene, camera);
     container.appendChild(renderer.domElement);
     rendererCanvasRef.current = renderer.domElement;
 
@@ -322,6 +323,7 @@ function VoxelSpacetimeView({ spacetime }: { spacetime: Spacetime2D | null }) {
 
     return () => {
       cancelAnimationFrame(raf);
+      releaseDisplayFit();
       unsubscribeTheme();
       controls.dispose();
       renderer.dispose();
@@ -426,7 +428,7 @@ function Voxel3DFrameView({ frame }: { frame: Spacetime3D[number] | null }) {
     cameraRef.current = camera;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-    renderer.setSize(VOXEL_3D_VIEW_SIZE, VOXEL_3D_VIEW_SIZE, false);
+    const releaseDisplayFit = fitRendererToDisplay(renderer, VOXEL_3D_VIEW_SIZE, VOXEL_3D_VIEW_SIZE, scene, camera);
     container.appendChild(renderer.domElement);
     rendererCanvasRef.current = renderer.domElement;
 
@@ -453,6 +455,7 @@ function Voxel3DFrameView({ frame }: { frame: Spacetime3D[number] | null }) {
 
     return () => {
       cancelAnimationFrame(raf);
+      releaseDisplayFit();
       unsubscribeTheme();
       controls.dispose();
       renderer.dispose();

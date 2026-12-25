@@ -1,6 +1,7 @@
 import { type PointerEvent as ReactPointerEvent, useEffect, useRef } from "react";
 import { CellGraph } from "@johnhenry/math";
 import { cellIdsSeries } from "../lib/cell-ids.ts";
+import { drawHiDpi } from "../lib/hi-dpi-canvas.ts";
 import { analyzeSeries, computeSeriesViewport, type SeriesResult } from "../lib/series-analysis.ts";
 import { DEFAULT_SERIES_STATE, decodeSeriesState, encodeSeriesState, type SeriesRowState } from "../lib/series-state.ts";
 import { drawAxes, drawScatter, hexToRgba, type Viewport } from "../lib/render-path.ts";
@@ -276,9 +277,7 @@ export function SeriesPanel({ cellId = "series-1" }: { cellId?: string } = {}) {
   // or any individual row's own cells do -- graph.subscribeAll rather than
   // per-row useCell hooks, same reasoning as every other multi-row panel.
   useEffect(() => {
-    const ctx = canvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    const redraw = () => drawSeriesPanel(ctx, WIDTH, HEIGHT, graph, containerIds);
+    const redraw = () => drawHiDpi(canvasRef.current, WIDTH, HEIGHT, (ctx) => drawSeriesPanel(ctx, WIDTH, HEIGHT, graph, containerIds));
     redraw();
     return graph.subscribeAll(redraw);
   }, [graph, containerIds]);

@@ -1,5 +1,6 @@
 import { ComplexNumber, Symbolic, type Expr } from "@johnhenry/math";
 import { type AngleUnit, formatAngle, getAngleUnit, setAngleUnit, subscribeToAngleUnit } from "../lib/angle-unit.ts";
+import { drawHiDpi } from "../lib/hi-dpi-canvas.ts";
 import { addLocalSave } from "../lib/local-saves.ts";
 import { type PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from "react";
 import { CellGraph } from "@johnhenry/math";
@@ -486,61 +487,57 @@ function ComplexFunction({ graph, rowId, onRemove }: { graph: CellGraph; rowId: 
   }
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    if (liveViewport && parseResult.ok) {
-      // Live gesture in progress -- the full-resolution raster (~230K
-      // evaluations) is too expensive to redraw on every pointermove/wheel
-      // tick, so render a LIVE_PREVIEW_DOWNSCALE-reduced raster into a
-      // reused offscreen canvas and stretch it up. Replaced by one
-      // full-resolution render below once the gesture commits.
-      const expr = parseResult.value;
-      const f = (z: ComplexNumber) => evaluateComplex(expr, complexParamEnv(params, z));
-      ctx.clearRect(0, 0, WIDTH, HEIGHT);
-      const pw = Math.max(1, Math.round(WIDTH / LIVE_PREVIEW_DOWNSCALE));
-      const ph = Math.max(1, Math.round(HEIGHT / LIVE_PREVIEW_DOWNSCALE));
-      if (!previewCanvasRef.current) previewCanvasRef.current = document.createElement("canvas");
-      const preview = previewCanvasRef.current;
-      preview.width = pw;
-      preview.height = ph;
-      const previewCtx = preview.getContext("2d");
-      if (previewCtx) {
-        renderDomainColoring(previewCtx, pw, ph, liveViewport, f);
-        ctx.drawImage(preview, 0, 0, pw, ph, 0, 0, WIDTH, HEIGHT);
+    drawHiDpi(canvasRef.current, WIDTH, HEIGHT, (ctx) => {
+      if (liveViewport && parseResult.ok) {
+        // Live gesture in progress -- the full-resolution raster (~230K
+        // evaluations) is too expensive to redraw on every pointermove/wheel
+        // tick, so render a LIVE_PREVIEW_DOWNSCALE-reduced raster into a
+        // reused offscreen canvas and stretch it up. Replaced by one
+        // full-resolution render below once the gesture commits.
+        const expr = parseResult.value;
+        const f = (z: ComplexNumber) => evaluateComplex(expr, complexParamEnv(params, z));
+        ctx.clearRect(0, 0, WIDTH, HEIGHT);
+        const pw = Math.max(1, Math.round(WIDTH / LIVE_PREVIEW_DOWNSCALE));
+        const ph = Math.max(1, Math.round(HEIGHT / LIVE_PREVIEW_DOWNSCALE));
+        if (!previewCanvasRef.current) previewCanvasRef.current = document.createElement("canvas");
+        const preview = previewCanvasRef.current;
+        preview.width = pw;
+        preview.height = ph;
+        const previewCtx = preview.getContext("2d");
+        if (previewCtx) {
+          renderDomainColoring(previewCtx, pw, ph, liveViewport, f);
+          ctx.drawImage(preview, 0, 0, pw, ph, 0, 0, WIDTH, HEIGHT);
+        }
+        drawAxes(ctx, viewport, WIDTH, HEIGHT);
+        if (showRootsOfUnity && rootsResult.ok) drawScatter(ctx, rootsResult.value.map((r) => ({ x: r.value, y: r.iValue })), viewport, WIDTH, HEIGHT, 6, "#111827");
+        if (showConformalGrid && conformalGridResult.ok) {
+          for (const line of conformalGridResult.value.zLines) drawPolyline(ctx, line, viewport, WIDTH, HEIGHT, "rgba(255,255,255,0.6)");
+        }
+        if (showZeros && zerosResult.ok) drawScatter(ctx, zerosResult.value.map((r) => ({ x: r.value, y: r.iValue })), viewport, WIDTH, HEIGHT, 5, "#16a34a");
+        if (showPoles && polesResult.ok) drawScatter(ctx, polesResult.value.map((r) => ({ x: r.value, y: r.iValue })), viewport, WIDTH, HEIGHT, 5, "#dc2626");
+        return;
       }
-      drawAxes(ctx, viewport, WIDTH, HEIGHT);
-      if (showRootsOfUnity && rootsResult.ok) drawScatter(ctx, rootsResult.value.map((r) => ({ x: r.value, y: r.iValue })), viewport, WIDTH, HEIGHT, 6, "#111827");
-      if (showConformalGrid && conformalGridResult.ok) {
-        for (const line of conformalGridResult.value.zLines) drawPolyline(ctx, line, viewport, WIDTH, HEIGHT, "rgba(255,255,255,0.6)");
-      }
-      if (showZeros && zerosResult.ok) drawScatter(ctx, zerosResult.value.map((r) => ({ x: r.value, y: r.iValue })), viewport, WIDTH, HEIGHT, 5, "#16a34a");
-      if (showPoles && polesResult.ok) drawScatter(ctx, polesResult.value.map((r) => ({ x: r.value, y: r.iValue })), viewport, WIDTH, HEIGHT, 5, "#dc2626");
-      return;
-    }
-    drawComplexZPlane(
-      ctx,
-      WIDTH,
-      HEIGHT,
-      parseResult,
-      params,
-      viewport,
-      showRootsOfUnity,
-      rootsResult,
-      showConformalGrid,
-      conformalGridResult,
-      showZeros,
-      zerosResult,
-      showPoles,
-      polesResult,
-    );
+      drawComplexZPlane(
+        ctx,
+        WIDTH,
+        HEIGHT,
+        parseResult,
+        params,
+        viewport,
+        showRootsOfUnity,
+        rootsResult,
+        showConformalGrid,
+        conformalGridResult,
+        showZeros,
+        zerosResult,
+        showPoles,
+        polesResult,
+      );
+    });
   }, [parseResult, showRootsOfUnity, rootsResult, showConformalGrid, conformalGridResult, showZeros, zerosResult, showPoles, polesResult, params, viewport, liveViewport]);
 
   useEffect(() => {
-    const ctx = wCanvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    drawComplexWPlane(ctx, WIDTH, HEIGHT, showConformalGrid, conformalGridResult, color);
+    drawHiDpi(wCanvasRef.current, WIDTH, HEIGHT, (ctx) => drawComplexWPlane(ctx, WIDTH, HEIGHT, showConformalGrid, conformalGridResult, color));
   }, [showConformalGrid, conformalGridResult, color]);
 
   useEffect(() => {

@@ -29,8 +29,9 @@ code {
   border-radius: 4px;
 }
 
-/* Every canvas in the app is drawn at a fixed intrinsic resolution (see each
-   component's WIDTH/HEIGHT constants) but must never force the page wider
+/* Every canvas in the app is laid out at a fixed size (see each component's
+   WIDTH/HEIGHT constants; the backing store may be larger, see
+   src/lib/hi-dpi-canvas.ts) but must never force the page wider
    than the viewport on a phone -- this scales it down visually while the
    drag/click handlers correct for the resulting CSS-vs-intrinsic-pixel
    mismatch via `canvasEventPoint` (viewport.ts). `touch-action: none`

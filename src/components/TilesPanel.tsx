@@ -11,6 +11,7 @@ import { parseCompoundTileSetText } from "../lib/compound-tile-set-text.ts";
 import { DEFAULT_CUBE_TILES_TEXT, parseCubeTileSetText } from "../lib/cube-tile-set-text.ts";
 import { startTilesExportJob } from "../lib/export-tiles-video.ts";
 import { DEFAULT_HEX_TILES_TEXT, parseHexTileSetText } from "../lib/hex-tile-set-text.ts";
+import { drawHiDpi, fitRendererToDisplay } from "../lib/hi-dpi-canvas.ts";
 import { DEFAULT_LINEAR_TILES_TEXT, parseLinearTileSetText } from "../lib/linear-tile-set-text.ts";
 import { DEFAULT_TILES_TEXT, parseTileSetText, tileSetToText } from "../lib/tile-set-text.ts";
 import {
@@ -478,7 +479,7 @@ function CubeGridView({ grid, tileSet }: { grid: CubeGrid | null; tileSet: CubeT
     camera.position.set(6, 6, 6);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-    renderer.setSize(CUBE_VIEW_SIZE, CUBE_VIEW_SIZE, false);
+    const releaseDisplayFit = fitRendererToDisplay(renderer, CUBE_VIEW_SIZE, CUBE_VIEW_SIZE, scene, camera);
     container.appendChild(renderer.domElement);
     rendererCanvasRef.current = renderer.domElement;
 
@@ -505,6 +506,7 @@ function CubeGridView({ grid, tileSet }: { grid: CubeGrid | null; tileSet: CubeT
 
     return () => {
       cancelAnimationFrame(raf);
+      releaseDisplayFit();
       unsubscribeTheme();
       controls.dispose();
       renderer.dispose();
@@ -591,7 +593,7 @@ function CubeTilePaletteView({ tiles }: { tiles: readonly CubeTile[] }) {
     camera.lookAt(0, 0, 0);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-    renderer.setSize(CUBE_VIEW_SIZE, CUBE_PALETTE_HEIGHT, false);
+    const releaseDisplayFit = fitRendererToDisplay(renderer, CUBE_VIEW_SIZE, CUBE_PALETTE_HEIGHT, scene, camera);
     container.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -616,6 +618,7 @@ function CubeTilePaletteView({ tiles }: { tiles: readonly CubeTile[] }) {
 
     return () => {
       cancelAnimationFrame(raf);
+      releaseDisplayFit();
       unsubscribeTheme();
       controls.dispose();
       renderer.dispose();
@@ -660,17 +663,17 @@ const PALETTE_SQUARE_SIZE = 56;
 function SquareTilePaletteEntry({ tile, weight, onWeightChange }: { tile: Tile; weight?: number; onWeightChange?: (weight: number) => void }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
-    const ctx = canvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    ctx.clearRect(0, 0, PALETTE_SQUARE_SIZE, PALETTE_SQUARE_SIZE);
-    ctx.fillStyle = tileColor(tile.id);
-    ctx.fillRect(0, 0, PALETTE_SQUARE_SIZE, PALETTE_SQUARE_SIZE);
-    drawSquareTileEdges(ctx, 0, 0, PALETTE_SQUARE_SIZE, tile);
-    ctx.fillStyle = "#fff";
-    ctx.font = "13px sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(tile.id, PALETTE_SQUARE_SIZE / 2, PALETTE_SQUARE_SIZE / 2);
+    drawHiDpi(canvasRef.current, PALETTE_SQUARE_SIZE, PALETTE_SQUARE_SIZE, (ctx) => {
+      ctx.clearRect(0, 0, PALETTE_SQUARE_SIZE, PALETTE_SQUARE_SIZE);
+      ctx.fillStyle = tileColor(tile.id);
+      ctx.fillRect(0, 0, PALETTE_SQUARE_SIZE, PALETTE_SQUARE_SIZE);
+      drawSquareTileEdges(ctx, 0, 0, PALETTE_SQUARE_SIZE, tile);
+      ctx.fillStyle = "#fff";
+      ctx.font = "13px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(tile.id, PALETTE_SQUARE_SIZE / 2, PALETTE_SQUARE_SIZE / 2);
+    });
   }, [tile]);
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.15rem" }}>
@@ -717,29 +720,29 @@ function CompoundTilePaletteEntry({ tile }: { tile: CompoundTile }) {
   const canvasHeight = rows * PALETTE_SQUARE_SIZE;
 
   useEffect(() => {
-    const ctx = canvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    ctx.clearRect(0, 0, canvasWidth, canvasHeight);
-    ctx.fillStyle = tileColor(tile.id);
-    for (const offset of tile.footprint) {
-      const x = (offset.col - minCol) * PALETTE_SQUARE_SIZE;
-      const y = (offset.row - minRow) * PALETTE_SQUARE_SIZE;
-      ctx.fillRect(x, y, PALETTE_SQUARE_SIZE, PALETTE_SQUARE_SIZE);
-    }
-    for (const offset of tile.footprint) {
-      const cell = tile.cells.get(offsetKey(offset))!;
-      const x = (offset.col - minCol) * PALETTE_SQUARE_SIZE;
-      const y = (offset.row - minRow) * PALETTE_SQUARE_SIZE;
-      if (isBoundaryEdge(tile.footprint, offset, "N")) strokeEdgeSegment(ctx, { x, y }, { x: x + PALETTE_SQUARE_SIZE, y }, edgeLabelColor(cell.edges.N));
-      if (isBoundaryEdge(tile.footprint, offset, "E")) strokeEdgeSegment(ctx, { x: x + PALETTE_SQUARE_SIZE, y }, { x: x + PALETTE_SQUARE_SIZE, y: y + PALETTE_SQUARE_SIZE }, edgeLabelColor(cell.edges.E));
-      if (isBoundaryEdge(tile.footprint, offset, "S")) strokeEdgeSegment(ctx, { x, y: y + PALETTE_SQUARE_SIZE }, { x: x + PALETTE_SQUARE_SIZE, y: y + PALETTE_SQUARE_SIZE }, edgeLabelColor(cell.edges.S));
-      if (isBoundaryEdge(tile.footprint, offset, "W")) strokeEdgeSegment(ctx, { x, y }, { x, y: y + PALETTE_SQUARE_SIZE }, edgeLabelColor(cell.edges.W));
-    }
-    ctx.fillStyle = "#fff";
-    ctx.font = "13px sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(tile.id, canvasWidth / 2, canvasHeight / 2);
+    drawHiDpi(canvasRef.current, canvasWidth, canvasHeight, (ctx) => {
+      ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+      ctx.fillStyle = tileColor(tile.id);
+      for (const offset of tile.footprint) {
+        const x = (offset.col - minCol) * PALETTE_SQUARE_SIZE;
+        const y = (offset.row - minRow) * PALETTE_SQUARE_SIZE;
+        ctx.fillRect(x, y, PALETTE_SQUARE_SIZE, PALETTE_SQUARE_SIZE);
+      }
+      for (const offset of tile.footprint) {
+        const cell = tile.cells.get(offsetKey(offset))!;
+        const x = (offset.col - minCol) * PALETTE_SQUARE_SIZE;
+        const y = (offset.row - minRow) * PALETTE_SQUARE_SIZE;
+        if (isBoundaryEdge(tile.footprint, offset, "N")) strokeEdgeSegment(ctx, { x, y }, { x: x + PALETTE_SQUARE_SIZE, y }, edgeLabelColor(cell.edges.N));
+        if (isBoundaryEdge(tile.footprint, offset, "E")) strokeEdgeSegment(ctx, { x: x + PALETTE_SQUARE_SIZE, y }, { x: x + PALETTE_SQUARE_SIZE, y: y + PALETTE_SQUARE_SIZE }, edgeLabelColor(cell.edges.E));
+        if (isBoundaryEdge(tile.footprint, offset, "S")) strokeEdgeSegment(ctx, { x, y: y + PALETTE_SQUARE_SIZE }, { x: x + PALETTE_SQUARE_SIZE, y: y + PALETTE_SQUARE_SIZE }, edgeLabelColor(cell.edges.S));
+        if (isBoundaryEdge(tile.footprint, offset, "W")) strokeEdgeSegment(ctx, { x, y }, { x, y: y + PALETTE_SQUARE_SIZE }, edgeLabelColor(cell.edges.W));
+      }
+      ctx.fillStyle = "#fff";
+      ctx.font = "13px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(tile.id, canvasWidth / 2, canvasHeight / 2);
+    });
   }, [tile, canvasWidth, canvasHeight, minRow, minCol]);
 
   return <canvas ref={canvasRef} width={canvasWidth} height={canvasHeight} style={{ border: "1px solid var(--border)" }} />;
@@ -752,30 +755,30 @@ const PALETTE_CORNER_DOT_RADIUS = 4;
 function CornerTilePaletteEntry({ tile }: { tile: CornerTile }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
-    const ctx = canvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    ctx.clearRect(0, 0, PALETTE_CORNER_SIZE, PALETTE_CORNER_SIZE);
-    ctx.fillStyle = tileColor(tile.id);
-    ctx.fillRect(0, 0, PALETTE_CORNER_SIZE, PALETTE_CORNER_SIZE);
-    const dots: readonly [number, number, string][] = [
-      [0, 0, tile.corners.NW],
-      [PALETTE_CORNER_SIZE, 0, tile.corners.NE],
-      [PALETTE_CORNER_SIZE, PALETTE_CORNER_SIZE, tile.corners.SE],
-      [0, PALETTE_CORNER_SIZE, tile.corners.SW],
-    ];
-    for (const [dx, dy, label] of dots) {
-      ctx.beginPath();
-      ctx.arc(dx, dy, PALETTE_CORNER_DOT_RADIUS, 0, Math.PI * 2);
-      ctx.fillStyle = edgeLabelColor(label);
-      ctx.fill();
-      ctx.strokeStyle = "#00000055";
-      ctx.stroke();
-    }
-    ctx.fillStyle = "#fff";
-    ctx.font = "13px sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(tile.id, PALETTE_CORNER_SIZE / 2, PALETTE_CORNER_SIZE / 2);
+    drawHiDpi(canvasRef.current, PALETTE_CORNER_SIZE, PALETTE_CORNER_SIZE, (ctx) => {
+      ctx.clearRect(0, 0, PALETTE_CORNER_SIZE, PALETTE_CORNER_SIZE);
+      ctx.fillStyle = tileColor(tile.id);
+      ctx.fillRect(0, 0, PALETTE_CORNER_SIZE, PALETTE_CORNER_SIZE);
+      const dots: readonly [number, number, string][] = [
+        [0, 0, tile.corners.NW],
+        [PALETTE_CORNER_SIZE, 0, tile.corners.NE],
+        [PALETTE_CORNER_SIZE, PALETTE_CORNER_SIZE, tile.corners.SE],
+        [0, PALETTE_CORNER_SIZE, tile.corners.SW],
+      ];
+      for (const [dx, dy, label] of dots) {
+        ctx.beginPath();
+        ctx.arc(dx, dy, PALETTE_CORNER_DOT_RADIUS, 0, Math.PI * 2);
+        ctx.fillStyle = edgeLabelColor(label);
+        ctx.fill();
+        ctx.strokeStyle = "#00000055";
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#fff";
+      ctx.font = "13px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(tile.id, PALETTE_CORNER_SIZE / 2, PALETTE_CORNER_SIZE / 2);
+    });
   }, [tile]);
   return <canvas ref={canvasRef} width={PALETTE_CORNER_SIZE} height={PALETTE_CORNER_SIZE} style={{ border: "1px solid var(--border)" }} />;
 }
@@ -787,23 +790,23 @@ const PALETTE_HEX_CANVAS_SIZE = PALETTE_HEX_SIZE * 2 + 10;
 function HexTilePaletteEntry({ tile }: { tile: HexTile }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
-    const ctx = canvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    ctx.clearRect(0, 0, PALETTE_HEX_CANVAS_SIZE, PALETTE_HEX_CANVAS_SIZE);
-    const cx = PALETTE_HEX_CANVAS_SIZE / 2;
-    const cy = PALETTE_HEX_CANVAS_SIZE / 2;
-    const corners = hexCorners(cx, cy, PALETTE_HEX_SIZE);
-    ctx.beginPath();
-    corners.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
-    ctx.closePath();
-    ctx.fillStyle = tileColor(tile.id);
-    ctx.fill();
-    drawHexTileEdges(ctx, corners, tile);
-    ctx.fillStyle = "#fff";
-    ctx.font = "11px sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(tile.id, cx, cy);
+    drawHiDpi(canvasRef.current, PALETTE_HEX_CANVAS_SIZE, PALETTE_HEX_CANVAS_SIZE, (ctx) => {
+      ctx.clearRect(0, 0, PALETTE_HEX_CANVAS_SIZE, PALETTE_HEX_CANVAS_SIZE);
+      const cx = PALETTE_HEX_CANVAS_SIZE / 2;
+      const cy = PALETTE_HEX_CANVAS_SIZE / 2;
+      const corners = hexCorners(cx, cy, PALETTE_HEX_SIZE);
+      ctx.beginPath();
+      corners.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+      ctx.closePath();
+      ctx.fillStyle = tileColor(tile.id);
+      ctx.fill();
+      drawHexTileEdges(ctx, corners, tile);
+      ctx.fillStyle = "#fff";
+      ctx.font = "11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(tile.id, cx, cy);
+    });
   }, [tile]);
   return <canvas ref={canvasRef} width={PALETTE_HEX_CANVAS_SIZE} height={PALETTE_HEX_CANVAS_SIZE} style={{ border: "1px solid var(--border)" }} />;
 }
@@ -828,21 +831,21 @@ function TriTilePaletteEntry({ tile }: { tile: TriTile }) {
       [upRef, "up"],
       [downRef, "down"],
     ] as const) {
-      const ctx = ref.current?.getContext("2d");
-      if (!ctx) continue;
-      ctx.clearRect(0, 0, PALETTE_TRI_WIDTH, PALETTE_TRI_HEIGHT);
-      const corners = triCorners(0, 0, PALETTE_TRI_WIDTH, PALETTE_TRI_HEIGHT, orientation);
-      ctx.beginPath();
-      corners.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
-      ctx.closePath();
-      ctx.fillStyle = tileColor(tile.id);
-      ctx.fill();
-      drawTriTileEdges(ctx, corners, orientation, tile);
-      ctx.fillStyle = "#fff";
-      ctx.font = "9px sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(tile.id, PALETTE_TRI_WIDTH / 2, orientation === "up" ? PALETTE_TRI_HEIGHT * 0.65 : PALETTE_TRI_HEIGHT * 0.35);
+      drawHiDpi(ref.current, PALETTE_TRI_WIDTH, PALETTE_TRI_HEIGHT, (ctx) => {
+        ctx.clearRect(0, 0, PALETTE_TRI_WIDTH, PALETTE_TRI_HEIGHT);
+        const corners = triCorners(0, 0, PALETTE_TRI_WIDTH, PALETTE_TRI_HEIGHT, orientation);
+        ctx.beginPath();
+        corners.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+        ctx.closePath();
+        ctx.fillStyle = tileColor(tile.id);
+        ctx.fill();
+        drawTriTileEdges(ctx, corners, orientation, tile);
+        ctx.fillStyle = "#fff";
+        ctx.font = "9px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(tile.id, PALETTE_TRI_WIDTH / 2, orientation === "up" ? PALETTE_TRI_HEIGHT * 0.65 : PALETTE_TRI_HEIGHT * 0.35);
+      });
     }
   }, [tile]);
   return (
@@ -1423,100 +1426,100 @@ export function TilesPanel({ cellId = "tiles-1" }: { cellId?: string } = {}) {
   const canvasHeight = Math.max(1, height) * CELL_SIZE;
 
   useEffect(() => {
-    const ctx = canvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+    drawHiDpi(canvasRef.current, canvasWidth, canvasHeight, (ctx) => {
+      ctx.clearRect(0, 0, canvasWidth, canvasHeight);
 
-    if (isCompound) {
-      // Same fill/edge/label drawing as the unit-tile path below, except
-      // an edge shared with another cell of the SAME placement (same
-      // tileId + anchor) is skipped entirely -- that's exactly what makes
-      // a multi-cell tile read as one shape instead of N independent
-      // unit cells (#383's own "one tile lights up across its footprint"
-      // ask).
-      const displayGrid = showAnimation && compoundCurrentStep ? compoundCurrentStep.grid : compoundSolveGrid;
-      if (!displayGrid) return;
-      const cellMap = new Map<string, Tile>();
-      if (compoundTileSetResult.ok) {
-        for (const tile of compoundTileSetResult.value.tiles) {
-          for (const offset of tile.footprint) {
-            cellMap.set(`${tile.id}:${offset.row},${offset.col}`, tile.cells.get(`${offset.row},${offset.col}`)!);
+      if (isCompound) {
+        // Same fill/edge/label drawing as the unit-tile path below, except
+        // an edge shared with another cell of the SAME placement (same
+        // tileId + anchor) is skipped entirely -- that's exactly what makes
+        // a multi-cell tile read as one shape instead of N independent
+        // unit cells (#383's own "one tile lights up across its footprint"
+        // ask).
+        const displayGrid = showAnimation && compoundCurrentStep ? compoundCurrentStep.grid : compoundSolveGrid;
+        if (!displayGrid) return;
+        const cellMap = new Map<string, Tile>();
+        if (compoundTileSetResult.ok) {
+          for (const tile of compoundTileSetResult.value.tiles) {
+            for (const offset of tile.footprint) {
+              cellMap.set(`${tile.id}:${offset.row},${offset.col}`, tile.cells.get(`${offset.row},${offset.col}`)!);
+            }
           }
         }
+        for (let row = 0; row < displayGrid.length; row++) {
+          for (let col = 0; col < displayGrid[row]!.length; col++) {
+            const cell = displayGrid[row]![col];
+            const x = col * CELL_SIZE;
+            const y = row * CELL_SIZE;
+            ctx.fillStyle = cell ? tileColor(cell.tileId) : EMPTY_CELL_FILL;
+            ctx.fillRect(x, y, CELL_SIZE, CELL_SIZE);
+            if (cell) {
+              const offset = { row: row - cell.anchorRow, col: col - cell.anchorCol };
+              const cellTile = cellMap.get(`${cell.tileId}:${offset.row},${offset.col}`);
+              const samePlacement = (r: number, c: number): boolean => {
+                const neighbor = displayGrid[r]?.[c];
+                return !!neighbor && neighbor.tileId === cell.tileId && neighbor.anchorRow === cell.anchorRow && neighbor.anchorCol === cell.anchorCol;
+              };
+              if (!cellTile) {
+                ctx.strokeStyle = "#00000022";
+                ctx.strokeRect(x, y, CELL_SIZE, CELL_SIZE);
+              } else {
+                if (!samePlacement(row - 1, col)) strokeEdgeSegment(ctx, { x, y }, { x: x + CELL_SIZE, y }, edgeLabelColor(cellTile.edges.N));
+                if (!samePlacement(row, col + 1)) strokeEdgeSegment(ctx, { x: x + CELL_SIZE, y }, { x: x + CELL_SIZE, y: y + CELL_SIZE }, edgeLabelColor(cellTile.edges.E));
+                if (!samePlacement(row + 1, col)) strokeEdgeSegment(ctx, { x, y: y + CELL_SIZE }, { x: x + CELL_SIZE, y: y + CELL_SIZE }, edgeLabelColor(cellTile.edges.S));
+                if (!samePlacement(row, col - 1)) strokeEdgeSegment(ctx, { x, y }, { x, y: y + CELL_SIZE }, edgeLabelColor(cellTile.edges.W));
+              }
+              if (cell.anchorRow === row && cell.anchorCol === col) {
+                ctx.fillStyle = "#fff";
+                ctx.font = "13px sans-serif";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText(cell.tileId, x + CELL_SIZE / 2, y + CELL_SIZE / 2);
+              }
+            }
+          }
+        }
+        if (showAnimation && compoundCurrentStep) {
+          const x = compoundCurrentStep.anchorCol * CELL_SIZE;
+          const y = compoundCurrentStep.anchorRow * CELL_SIZE;
+          ctx.strokeStyle = compoundCurrentStep.contradiction ? "#dc2626" : "#16a34a";
+          ctx.lineWidth = 3;
+          ctx.strokeRect(x + 1.5, y + 1.5, CELL_SIZE - 3, CELL_SIZE - 3);
+        }
+        return;
       }
+
+      const displayGrid: ReadonlyArray<ReadonlyArray<string | null>> | null =
+        showAnimation && currentStep ? currentStep.grid : solveGrid;
+      if (!displayGrid) return;
+
+      const tileMap = new Map(expandedTileSetResult.ok ? expandedTileSetResult.value.tiles.map((t) => [t.id, t]) : []);
       for (let row = 0; row < displayGrid.length; row++) {
         for (let col = 0; col < displayGrid[row]!.length; col++) {
-          const cell = displayGrid[row]![col];
+          const id = displayGrid[row]![col];
           const x = col * CELL_SIZE;
           const y = row * CELL_SIZE;
-          ctx.fillStyle = cell ? tileColor(cell.tileId) : EMPTY_CELL_FILL;
+          ctx.fillStyle = id ? tileColor(id) : EMPTY_CELL_FILL;
           ctx.fillRect(x, y, CELL_SIZE, CELL_SIZE);
-          if (cell) {
-            const offset = { row: row - cell.anchorRow, col: col - cell.anchorCol };
-            const cellTile = cellMap.get(`${cell.tileId}:${offset.row},${offset.col}`);
-            const samePlacement = (r: number, c: number): boolean => {
-              const neighbor = displayGrid[r]?.[c];
-              return !!neighbor && neighbor.tileId === cell.tileId && neighbor.anchorRow === cell.anchorRow && neighbor.anchorCol === cell.anchorCol;
-            };
-            if (!cellTile) {
-              ctx.strokeStyle = "#00000022";
-              ctx.strokeRect(x, y, CELL_SIZE, CELL_SIZE);
-            } else {
-              if (!samePlacement(row - 1, col)) strokeEdgeSegment(ctx, { x, y }, { x: x + CELL_SIZE, y }, edgeLabelColor(cellTile.edges.N));
-              if (!samePlacement(row, col + 1)) strokeEdgeSegment(ctx, { x: x + CELL_SIZE, y }, { x: x + CELL_SIZE, y: y + CELL_SIZE }, edgeLabelColor(cellTile.edges.E));
-              if (!samePlacement(row + 1, col)) strokeEdgeSegment(ctx, { x, y: y + CELL_SIZE }, { x: x + CELL_SIZE, y: y + CELL_SIZE }, edgeLabelColor(cellTile.edges.S));
-              if (!samePlacement(row, col - 1)) strokeEdgeSegment(ctx, { x, y }, { x, y: y + CELL_SIZE }, edgeLabelColor(cellTile.edges.W));
-            }
-            if (cell.anchorRow === row && cell.anchorCol === col) {
-              ctx.fillStyle = "#fff";
-              ctx.font = "13px sans-serif";
-              ctx.textAlign = "center";
-              ctx.textBaseline = "middle";
-              ctx.fillText(cell.tileId, x + CELL_SIZE / 2, y + CELL_SIZE / 2);
-            }
+          drawSquareTileEdges(ctx, x, y, CELL_SIZE, id ? tileMap.get(id) : undefined);
+          if (id) {
+            ctx.fillStyle = "#fff";
+            ctx.font = "13px sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(id, x + CELL_SIZE / 2, y + CELL_SIZE / 2);
           }
         }
       }
-      if (showAnimation && compoundCurrentStep) {
-        const x = compoundCurrentStep.anchorCol * CELL_SIZE;
-        const y = compoundCurrentStep.anchorRow * CELL_SIZE;
-        ctx.strokeStyle = compoundCurrentStep.contradiction ? "#dc2626" : "#16a34a";
+
+      if (showAnimation && currentStep) {
+        const x = currentStep.col * CELL_SIZE;
+        const y = currentStep.row * CELL_SIZE;
+        ctx.strokeStyle = currentStep.contradiction ? "#dc2626" : "#16a34a";
         ctx.lineWidth = 3;
         ctx.strokeRect(x + 1.5, y + 1.5, CELL_SIZE - 3, CELL_SIZE - 3);
       }
-      return;
-    }
-
-    const displayGrid: ReadonlyArray<ReadonlyArray<string | null>> | null =
-      showAnimation && currentStep ? currentStep.grid : solveGrid;
-    if (!displayGrid) return;
-
-    const tileMap = new Map(expandedTileSetResult.ok ? expandedTileSetResult.value.tiles.map((t) => [t.id, t]) : []);
-    for (let row = 0; row < displayGrid.length; row++) {
-      for (let col = 0; col < displayGrid[row]!.length; col++) {
-        const id = displayGrid[row]![col];
-        const x = col * CELL_SIZE;
-        const y = row * CELL_SIZE;
-        ctx.fillStyle = id ? tileColor(id) : EMPTY_CELL_FILL;
-        ctx.fillRect(x, y, CELL_SIZE, CELL_SIZE);
-        drawSquareTileEdges(ctx, x, y, CELL_SIZE, id ? tileMap.get(id) : undefined);
-        if (id) {
-          ctx.fillStyle = "#fff";
-          ctx.font = "13px sans-serif";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(id, x + CELL_SIZE / 2, y + CELL_SIZE / 2);
-        }
-      }
-    }
-
-    if (showAnimation && currentStep) {
-      const x = currentStep.col * CELL_SIZE;
-      const y = currentStep.row * CELL_SIZE;
-      ctx.strokeStyle = currentStep.contradiction ? "#dc2626" : "#16a34a";
-      ctx.lineWidth = 3;
-      ctx.strokeRect(x + 1.5, y + 1.5, CELL_SIZE - 3, CELL_SIZE - 3);
-    }
+    });
   }, [canvasWidth, canvasHeight, showAnimation, currentStep, solveGrid, expandedTileSetResult, isCompound, compoundCurrentStep, compoundSolveGrid, compoundTileSetResult]);
 
   // Hex canvas: the axial-to-pixel map is affine in (q, r), so the pixel
@@ -1535,32 +1538,32 @@ export function TilesPanel({ cellId = "tiles-1" }: { cellId?: string } = {}) {
   const hexCanvasHeight = Math.max(1, hexMaxY - hexMinY);
 
   useEffect(() => {
-    const ctx = hexCanvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    ctx.clearRect(0, 0, hexCanvasWidth, hexCanvasHeight);
-    if (!hexSolveGrid) return;
-    const tileMap = new Map(hexTileSetResult.ok ? hexTileSetResult.value.tiles.map((t) => [t.id, t]) : []);
-    for (let r = 0; r < hexSolveGrid.length; r++) {
-      for (let q = 0; q < hexSolveGrid[r]!.length; q++) {
-        const id = hexSolveGrid[r]![q]!;
-        const center = hexCenter(q, r, HEX_SIZE);
-        const cx = center.x - hexMinX;
-        const cy = center.y - hexMinY;
-        const corners = hexCorners(cx, cy, HEX_SIZE);
-        ctx.beginPath();
-        corners.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
-        ctx.closePath();
-        ctx.fillStyle = tileColor(id);
-        ctx.fill();
-        drawHexTileEdges(ctx, corners, tileMap.get(id));
-        ctx.fillStyle = "#fff";
-        ctx.font = "11px sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(id, cx, cy);
+    drawHiDpi(hexCanvasRef.current, hexCanvasWidth, hexCanvasHeight, (ctx) => {
+      ctx.clearRect(0, 0, hexCanvasWidth, hexCanvasHeight);
+      if (!hexSolveGrid) return;
+      const tileMap = new Map(hexTileSetResult.ok ? hexTileSetResult.value.tiles.map((t) => [t.id, t]) : []);
+      for (let r = 0; r < hexSolveGrid.length; r++) {
+        for (let q = 0; q < hexSolveGrid[r]!.length; q++) {
+          const id = hexSolveGrid[r]![q]!;
+          const center = hexCenter(q, r, HEX_SIZE);
+          const cx = center.x - hexMinX;
+          const cy = center.y - hexMinY;
+          const corners = hexCorners(cx, cy, HEX_SIZE);
+          ctx.beginPath();
+          corners.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+          ctx.closePath();
+          ctx.fillStyle = tileColor(id);
+          ctx.fill();
+          drawHexTileEdges(ctx, corners, tileMap.get(id));
+          ctx.fillStyle = "#fff";
+          ctx.font = "11px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(id, cx, cy);
+        }
       }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    });
   }, [hexCanvasWidth, hexCanvasHeight, hexSolveGrid, hexTileSetResult]);
 
   // Tri canvas: a true edge-to-edge mesh (see tri-geometry.ts's own doc
@@ -1574,32 +1577,32 @@ export function TilesPanel({ cellId = "tiles-1" }: { cellId?: string } = {}) {
   const triCanvasHeight = Math.max(1, height) * TRI_CELL_HEIGHT;
 
   useEffect(() => {
-    const ctx = triCanvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    ctx.clearRect(0, 0, triCanvasWidth, triCanvasHeight);
-    if (!triSolveGrid) return;
-    const tileMap = new Map(triTileSetResult.ok ? triTileSetResult.value.tiles.map((t) => [t.id, t]) : []);
-    for (let y = 0; y < triSolveGrid.length; y++) {
-      for (let x = 0; x < triSolveGrid[y]!.length; x++) {
-        const id = triSolveGrid[y]![x]!;
-        const orientation = triOrientation(x, y);
-        const corners = triCorners(x, y, TRI_CELL_WIDTH, TRI_CELL_HEIGHT, orientation);
-        ctx.beginPath();
-        corners.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
-        ctx.closePath();
-        ctx.fillStyle = tileColor(id);
-        ctx.fill();
-        drawTriTileEdges(ctx, corners, orientation, tileMap.get(id));
-        const midX = triCenterX(x, TRI_CELL_WIDTH);
-        const midY = orientation === "up" ? (y + 0.65) * TRI_CELL_HEIGHT : (y + 0.35) * TRI_CELL_HEIGHT;
-        ctx.fillStyle = "#fff";
-        ctx.font = "10px sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(id, midX, midY);
+    drawHiDpi(triCanvasRef.current, triCanvasWidth, triCanvasHeight, (ctx) => {
+      ctx.clearRect(0, 0, triCanvasWidth, triCanvasHeight);
+      if (!triSolveGrid) return;
+      const tileMap = new Map(triTileSetResult.ok ? triTileSetResult.value.tiles.map((t) => [t.id, t]) : []);
+      for (let y = 0; y < triSolveGrid.length; y++) {
+        for (let x = 0; x < triSolveGrid[y]!.length; x++) {
+          const id = triSolveGrid[y]![x]!;
+          const orientation = triOrientation(x, y);
+          const corners = triCorners(x, y, TRI_CELL_WIDTH, TRI_CELL_HEIGHT, orientation);
+          ctx.beginPath();
+          corners.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+          ctx.closePath();
+          ctx.fillStyle = tileColor(id);
+          ctx.fill();
+          drawTriTileEdges(ctx, corners, orientation, tileMap.get(id));
+          const midX = triCenterX(x, TRI_CELL_WIDTH);
+          const midY = orientation === "up" ? (y + 0.65) * TRI_CELL_HEIGHT : (y + 0.35) * TRI_CELL_HEIGHT;
+          ctx.fillStyle = "#fff";
+          ctx.font = "10px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(id, midX, midY);
+        }
       }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    });
   }, [triCanvasWidth, triCanvasHeight, triSolveGrid, triTileSetResult]);
 
   // Corner canvas (#388/#394): a plain axis-aligned square grid, same
@@ -1612,46 +1615,46 @@ export function TilesPanel({ cellId = "tiles-1" }: { cellId?: string } = {}) {
   const CORNER_DOT_RADIUS = 5;
 
   useEffect(() => {
-    const ctx = cornerCanvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    ctx.clearRect(0, 0, cornerCanvasWidth, cornerCanvasHeight);
-    if (!cornerSolveGrid) return;
-    const tileMap = new Map(cornerTileSetResult.ok ? cornerTileSetResult.value.tiles.map((t) => [t.id, t]) : []);
-    for (let row = 0; row < cornerSolveGrid.length; row++) {
-      for (let col = 0; col < cornerSolveGrid[row]!.length; col++) {
-        const id = cornerSolveGrid[row]![col]!;
-        const x = col * CELL_SIZE;
-        const y = row * CELL_SIZE;
-        ctx.fillStyle = tileColor(id);
-        ctx.fillRect(x, y, CELL_SIZE, CELL_SIZE);
-        const tile = tileMap.get(id);
-        if (tile) {
-          const dots: readonly [number, number, string][] = [
-            [x, y, tile.corners.NW],
-            [x + CELL_SIZE, y, tile.corners.NE],
-            [x + CELL_SIZE, y + CELL_SIZE, tile.corners.SE],
-            [x, y + CELL_SIZE, tile.corners.SW],
-          ];
-          for (const [dx, dy, label] of dots) {
-            ctx.beginPath();
-            ctx.arc(dx, dy, CORNER_DOT_RADIUS, 0, Math.PI * 2);
-            ctx.fillStyle = edgeLabelColor(label);
-            ctx.fill();
-            ctx.strokeStyle = "#00000055";
-            ctx.stroke();
+    drawHiDpi(cornerCanvasRef.current, cornerCanvasWidth, cornerCanvasHeight, (ctx) => {
+      ctx.clearRect(0, 0, cornerCanvasWidth, cornerCanvasHeight);
+      if (!cornerSolveGrid) return;
+      const tileMap = new Map(cornerTileSetResult.ok ? cornerTileSetResult.value.tiles.map((t) => [t.id, t]) : []);
+      for (let row = 0; row < cornerSolveGrid.length; row++) {
+        for (let col = 0; col < cornerSolveGrid[row]!.length; col++) {
+          const id = cornerSolveGrid[row]![col]!;
+          const x = col * CELL_SIZE;
+          const y = row * CELL_SIZE;
+          ctx.fillStyle = tileColor(id);
+          ctx.fillRect(x, y, CELL_SIZE, CELL_SIZE);
+          const tile = tileMap.get(id);
+          if (tile) {
+            const dots: readonly [number, number, string][] = [
+              [x, y, tile.corners.NW],
+              [x + CELL_SIZE, y, tile.corners.NE],
+              [x + CELL_SIZE, y + CELL_SIZE, tile.corners.SE],
+              [x, y + CELL_SIZE, tile.corners.SW],
+            ];
+            for (const [dx, dy, label] of dots) {
+              ctx.beginPath();
+              ctx.arc(dx, dy, CORNER_DOT_RADIUS, 0, Math.PI * 2);
+              ctx.fillStyle = edgeLabelColor(label);
+              ctx.fill();
+              ctx.strokeStyle = "#00000055";
+              ctx.stroke();
+            }
+          } else {
+            ctx.strokeStyle = "#00000022";
+            ctx.strokeRect(x, y, CELL_SIZE, CELL_SIZE);
           }
-        } else {
-          ctx.strokeStyle = "#00000022";
-          ctx.strokeRect(x, y, CELL_SIZE, CELL_SIZE);
+          ctx.fillStyle = "#fff";
+          ctx.font = "13px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(id, x + CELL_SIZE / 2, y + CELL_SIZE / 2);
         }
-        ctx.fillStyle = "#fff";
-        ctx.font = "13px sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(id, x + CELL_SIZE / 2, y + CELL_SIZE / 2);
       }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    });
   }, [cornerCanvasWidth, cornerCanvasHeight, cornerSolveGrid, cornerTileSetResult]);
 
   // Linear canvas (#397): a single horizontal row of colored rectangles,
@@ -1666,58 +1669,58 @@ export function TilesPanel({ cellId = "tiles-1" }: { cellId?: string } = {}) {
   const LINEAR_TICK_INSET = 6;
 
   useEffect(() => {
-    const ctx = linearCanvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    ctx.clearRect(0, 0, linearCanvasWidth, linearCanvasHeight);
-    if (!linearSolveGrid) return;
-    const tileMap = new Map(linearTileSetResult.ok ? linearTileSetResult.value.tiles.map((t) => [t.id, t]) : []);
-    for (let col = 0; col < linearSolveGrid.length; col++) {
-      const id = linearSolveGrid[col]!;
-      const x = col * CELL_SIZE;
-      ctx.fillStyle = tileColor(id);
-      ctx.fillRect(x, 0, CELL_SIZE, CELL_SIZE);
-      const tile = tileMap.get(id);
-      if (tile) {
-        strokeEdgeSegment(ctx, { x: x + LINEAR_TICK_INSET, y: 0 }, { x: x + LINEAR_TICK_INSET, y: CELL_SIZE }, edgeLabelColor(tile.left));
-        strokeEdgeSegment(
-          ctx,
-          { x: x + CELL_SIZE - LINEAR_TICK_INSET, y: 0 },
-          { x: x + CELL_SIZE - LINEAR_TICK_INSET, y: CELL_SIZE },
-          edgeLabelColor(tile.right),
-        );
-      } else {
-        ctx.strokeStyle = "#00000022";
-        ctx.strokeRect(x, 0, CELL_SIZE, CELL_SIZE);
+    drawHiDpi(linearCanvasRef.current, linearCanvasWidth, linearCanvasHeight, (ctx) => {
+      ctx.clearRect(0, 0, linearCanvasWidth, linearCanvasHeight);
+      if (!linearSolveGrid) return;
+      const tileMap = new Map(linearTileSetResult.ok ? linearTileSetResult.value.tiles.map((t) => [t.id, t]) : []);
+      for (let col = 0; col < linearSolveGrid.length; col++) {
+        const id = linearSolveGrid[col]!;
+        const x = col * CELL_SIZE;
+        ctx.fillStyle = tileColor(id);
+        ctx.fillRect(x, 0, CELL_SIZE, CELL_SIZE);
+        const tile = tileMap.get(id);
+        if (tile) {
+          strokeEdgeSegment(ctx, { x: x + LINEAR_TICK_INSET, y: 0 }, { x: x + LINEAR_TICK_INSET, y: CELL_SIZE }, edgeLabelColor(tile.left));
+          strokeEdgeSegment(
+            ctx,
+            { x: x + CELL_SIZE - LINEAR_TICK_INSET, y: 0 },
+            { x: x + CELL_SIZE - LINEAR_TICK_INSET, y: CELL_SIZE },
+            edgeLabelColor(tile.right),
+          );
+        } else {
+          ctx.strokeStyle = "#00000022";
+          ctx.strokeRect(x, 0, CELL_SIZE, CELL_SIZE);
+        }
+        ctx.fillStyle = "#fff";
+        ctx.font = "13px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(id, x + CELL_SIZE / 2, CELL_SIZE / 2);
       }
-      ctx.fillStyle = "#fff";
-      ctx.font = "13px sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(id, x + CELL_SIZE / 2, CELL_SIZE / 2);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    });
   }, [linearCanvasWidth, linearCanvasHeight, linearSolveGrid, linearTileSetResult]);
 
   const diffractionCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const autocorrelationCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
-    const ctx = diffractionCanvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    ctx.clearRect(0, 0, DIFFRACTION_CANVAS_SIZE, DIFFRACTION_CANVAS_SIZE);
-    if (!diffractionResult) return;
-    // log1p-scaled, same reasoning as ImageFrequencyPanel's own magnitude
-    // spectrum: the DC bin dwarfs everything else on a linear scale.
-    const logSpectrum = diffractionResult.spectrum.map((row) => row.map((v) => Math.log1p(v)));
-    drawGrayscaleGrid(ctx, logSpectrum, DIFFRACTION_CANVAS_SIZE, DIFFRACTION_CANVAS_SIZE);
+    drawHiDpi(diffractionCanvasRef.current, DIFFRACTION_CANVAS_SIZE, DIFFRACTION_CANVAS_SIZE, (ctx) => {
+      ctx.clearRect(0, 0, DIFFRACTION_CANVAS_SIZE, DIFFRACTION_CANVAS_SIZE);
+      if (!diffractionResult) return;
+      // log1p-scaled, same reasoning as ImageFrequencyPanel's own magnitude
+      // spectrum: the DC bin dwarfs everything else on a linear scale.
+      const logSpectrum = diffractionResult.spectrum.map((row) => row.map((v) => Math.log1p(v)));
+      drawGrayscaleGrid(ctx, logSpectrum, DIFFRACTION_CANVAS_SIZE, DIFFRACTION_CANVAS_SIZE);
+    });
   }, [diffractionResult]);
 
   useEffect(() => {
-    const ctx = autocorrelationCanvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    ctx.clearRect(0, 0, DIFFRACTION_CANVAS_SIZE, DIFFRACTION_CANVAS_SIZE);
-    if (!diffractionResult) return;
-    drawGrayscaleGrid(ctx, diffractionResult.autocorrelation, DIFFRACTION_CANVAS_SIZE, DIFFRACTION_CANVAS_SIZE);
+    drawHiDpi(autocorrelationCanvasRef.current, DIFFRACTION_CANVAS_SIZE, DIFFRACTION_CANVAS_SIZE, (ctx) => {
+      ctx.clearRect(0, 0, DIFFRACTION_CANVAS_SIZE, DIFFRACTION_CANVAS_SIZE);
+      if (!diffractionResult) return;
+      drawGrayscaleGrid(ctx, diffractionResult.autocorrelation, DIFFRACTION_CANVAS_SIZE, DIFFRACTION_CANVAS_SIZE);
+    });
   }, [diffractionResult]);
 
   // Relax grid canvas: same plain square-cell rendering as the main solve
@@ -1729,46 +1732,46 @@ export function TilesPanel({ cellId = "tiles-1" }: { cellId?: string } = {}) {
   const relaxCanvasHeight = Math.max(1, height) * CELL_SIZE;
 
   useEffect(() => {
-    const ctx = relaxCanvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    ctx.clearRect(0, 0, relaxCanvasWidth, relaxCanvasHeight);
-    if (!relaxResult) return;
-    const tileMap = new Map(expandedTileSetResult.ok ? expandedTileSetResult.value.tiles.map((t) => [t.id, t]) : []);
-    for (let row = 0; row < relaxResult.grid.length; row++) {
-      for (let col = 0; col < relaxResult.grid[row]!.length; col++) {
-        const id = relaxResult.grid[row]![col]!;
-        const x = col * CELL_SIZE;
-        const y = row * CELL_SIZE;
-        ctx.fillStyle = tileColor(id);
-        ctx.fillRect(x, y, CELL_SIZE, CELL_SIZE);
-        drawSquareTileEdges(ctx, x, y, CELL_SIZE, tileMap.get(id));
-        ctx.fillStyle = "#fff";
-        ctx.font = "13px sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(id, x + CELL_SIZE / 2, y + CELL_SIZE / 2);
+    drawHiDpi(relaxCanvasRef.current, relaxCanvasWidth, relaxCanvasHeight, (ctx) => {
+      ctx.clearRect(0, 0, relaxCanvasWidth, relaxCanvasHeight);
+      if (!relaxResult) return;
+      const tileMap = new Map(expandedTileSetResult.ok ? expandedTileSetResult.value.tiles.map((t) => [t.id, t]) : []);
+      for (let row = 0; row < relaxResult.grid.length; row++) {
+        for (let col = 0; col < relaxResult.grid[row]!.length; col++) {
+          const id = relaxResult.grid[row]![col]!;
+          const x = col * CELL_SIZE;
+          const y = row * CELL_SIZE;
+          ctx.fillStyle = tileColor(id);
+          ctx.fillRect(x, y, CELL_SIZE, CELL_SIZE);
+          drawSquareTileEdges(ctx, x, y, CELL_SIZE, tileMap.get(id));
+          ctx.fillStyle = "#fff";
+          ctx.font = "13px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(id, x + CELL_SIZE / 2, y + CELL_SIZE / 2);
+        }
       }
-    }
+    });
   }, [relaxCanvasWidth, relaxCanvasHeight, relaxResult, expandedTileSetResult]);
 
   const relaxEnergyCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
-    const ctx = relaxEnergyCanvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    ctx.clearRect(0, 0, RELAX_ENERGY_WIDTH, RELAX_ENERGY_HEIGHT);
-    if (!relaxResult || relaxResult.energyHistory.length < 2) return;
-    const maxEnergy = Math.max(...relaxResult.energyHistory, 1e-9);
-    const viewport: Viewport = { xMin: 0, xMax: relaxResult.energyHistory.length - 1, yMin: 0, yMax: maxEnergy * 1.05 };
-    drawAxes(ctx, viewport, RELAX_ENERGY_WIDTH, RELAX_ENERGY_HEIGHT);
-    drawPolyline(
-      ctx,
-      relaxResult.energyHistory.map((e, i) => ({ x: i, y: e })),
-      viewport,
-      RELAX_ENERGY_WIDTH,
-      RELAX_ENERGY_HEIGHT,
-      "#dc2626",
-    );
+    drawHiDpi(relaxEnergyCanvasRef.current, RELAX_ENERGY_WIDTH, RELAX_ENERGY_HEIGHT, (ctx) => {
+      ctx.clearRect(0, 0, RELAX_ENERGY_WIDTH, RELAX_ENERGY_HEIGHT);
+      if (!relaxResult || relaxResult.energyHistory.length < 2) return;
+      const maxEnergy = Math.max(...relaxResult.energyHistory, 1e-9);
+      const viewport: Viewport = { xMin: 0, xMax: relaxResult.energyHistory.length - 1, yMin: 0, yMax: maxEnergy * 1.05 };
+      drawAxes(ctx, viewport, RELAX_ENERGY_WIDTH, RELAX_ENERGY_HEIGHT);
+      drawPolyline(
+        ctx,
+        relaxResult.energyHistory.map((e, i) => ({ x: i, y: e })),
+        viewport,
+        RELAX_ENERGY_WIDTH,
+        RELAX_ENERGY_HEIGHT,
+        "#dc2626",
+      );
+    });
   }, [relaxResult]);
 
   // subscribeMany (not subscribeAll, issue #242 -- follow-up to #235) --

@@ -4,6 +4,7 @@ import { metric } from "@johnhenry/math-plus-telemetry";
 import { CellGraph } from "@johnhenry/math";
 import { cellIdsMlPlayground, type CellIdsMlPlayground } from "../lib/cell-ids.ts";
 import { startMlExportJob } from "../lib/export-ml-video.ts";
+import { drawHiDpi, putRaster } from "../lib/hi-dpi-canvas.ts";
 import {
   DEFAULT_ML_PLAYGROUND_STATE,
   decodeMlPlaygroundState,
@@ -223,7 +224,7 @@ export function drawMlBoundaryPanel(
         image.data[idx + 3] = 255;
       }
     }
-    ctx.putImageData(image, 0, 0);
+    putRaster(ctx, image);
   }
   drawAxes(ctx, VIEWPORT, width, height);
   if (pointsResult.ok) {
@@ -442,15 +443,11 @@ export function MlPlaygroundPanel({ cellId = "ml-1" }: { cellId?: string } = {})
   }
 
   useEffect(() => {
-    const ctx = boundaryCanvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    drawMlBoundaryPanel(ctx, BOUNDARY_SIZE, BOUNDARY_SIZE, boundaryGrid, pointsResult);
+    drawHiDpi(boundaryCanvasRef.current, BOUNDARY_SIZE, BOUNDARY_SIZE, (ctx) => drawMlBoundaryPanel(ctx, BOUNDARY_SIZE, BOUNDARY_SIZE, boundaryGrid, pointsResult));
   }, [boundaryGrid, pointsResult]);
 
   useEffect(() => {
-    const ctx = lossCanvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    drawMlLossPanel(ctx, LOSS_WIDTH, LOSS_HEIGHT, lossHistory);
+    drawHiDpi(lossCanvasRef.current, LOSS_WIDTH, LOSS_HEIGHT, (ctx) => drawMlLossPanel(ctx, LOSS_WIDTH, LOSS_HEIGHT, lossHistory));
   }, [lossHistory]);
 
   const lastLoss = lossHistory[lossHistory.length - 1];

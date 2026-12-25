@@ -1,6 +1,7 @@
 import { Tensor } from "@johnhenry/math-plus-tensor-core";
 import { normalize, resize } from "@johnhenry/math-plus-image";
 import { ComplexTensor, fft2, fftshift, ifft2, ifftshift } from "@johnhenry/math-plus-fft";
+import { putRaster } from "./hi-dpi-canvas.ts";
 
 export type PatternType = "checkerboard" | "stripes" | "circle" | "gradient" | "moire" | "upload" | "live-camera";
 
@@ -354,5 +355,5 @@ export function drawGrayscaleGrid(ctx: CanvasRenderingContext2D, grid: readonly 
       image.data[idx + 3] = 255;
     }
   }
-  ctx.putImageData(image, 0, 0);
+  putRaster(ctx, image);
 }

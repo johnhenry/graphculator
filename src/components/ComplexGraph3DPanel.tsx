@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { CellGraph } from "@johnhenry/math";
 import { cellIdsComplexGraph3D } from "../lib/cell-ids.ts";
+import { fitRendererToDisplay } from "../lib/hi-dpi-canvas.ts";
 import {
   ALL_COMPONENTS,
   COMPONENT_LABELS,
@@ -300,7 +301,7 @@ export function ComplexGraph3DPanel({ cellId = "complex-graph-1" }: { cellId?: s
     cameraRef.current = camera;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-    renderer.setSize(WIDTH, HEIGHT, false);
+    const releaseDisplayFit = fitRendererToDisplay(renderer, WIDTH, HEIGHT, scene, camera);
     container.appendChild(renderer.domElement);
     rendererCanvasRef.current = renderer.domElement;
 
@@ -330,6 +331,7 @@ export function ComplexGraph3DPanel({ cellId = "complex-graph-1" }: { cellId?: s
 
     return () => {
       cancelAnimationFrame(raf);
+      releaseDisplayFit();
       unsubscribeTheme();
       controls.dispose();
       renderer.dispose();

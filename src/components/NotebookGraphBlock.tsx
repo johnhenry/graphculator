@@ -2,6 +2,7 @@ import type { Path2D } from "@johnhenry/math";
 import { useEffect, useRef } from "react";
 import type { CellGraph } from "@johnhenry/math";
 import { cellIdsMultiRow, cellIdsNotebookBlock, notebookCurveCellId } from "../lib/cell-ids.ts";
+import { drawHiDpi } from "../lib/hi-dpi-canvas.ts";
 import { drawAxes, drawExpressionLayer, drawPath, type Viewport } from "../lib/render-path.ts";
 import { pathsToSvgDocument } from "../lib/svg-export.ts";
 import { useCell } from "../lib/use-cell.ts";
@@ -168,9 +169,7 @@ export function NotebookGraphBlock({
   // are added/removed/reordered, same as `redraw` itself already re-reads
   // the row list fresh from the graph each call.
   useEffect(() => {
-    const ctx = canvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    const redraw = () => drawNotebookGraphBlock(ctx, WIDTH, HEIGHT, graph, blockIds);
+    const redraw = () => drawHiDpi(canvasRef.current, WIDTH, HEIGHT, (ctx) => drawNotebookGraphBlock(ctx, WIDTH, HEIGHT, graph, blockIds));
     redraw();
     const watchedIds = [blockIds.viewport, ...rowIds.flatMap((id) => [cellIdsMultiRow(id).path, cellIdsMultiRow(id).visible, cellIdsMultiRow(id).derivativePath])];
     return graph.subscribeMany(watchedIds, redraw);

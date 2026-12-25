@@ -4,6 +4,7 @@ import { CellGraph } from "@johnhenry/math";
 import { cellIdsParametric } from "../lib/cell-ids.ts";
 import { useCellGraphTools } from "../hooks/use-cell-graph-tools.ts";
 import { useNonPassiveWheel } from "../hooks/use-non-passive-wheel.ts";
+import { drawHiDpi } from "../lib/hi-dpi-canvas.ts";
 import { drawAxes, drawPath, type Viewport } from "../lib/render-path.ts";
 import { sampleParametricCurve, samplePolarCurve } from "../lib/sample-parametric.ts";
 import { appendRow, paletteColor, removeRow } from "../lib/multi-panel-rows.ts";
@@ -234,9 +235,7 @@ export function ParametricPanel({ cellId = "parametric-1" }: ParametricPanelProp
   // the row *set* changes as much as any one row's path/color/visibility
   // does, and a fixed hook-per-row list can't track a dynamic row count.
   useEffect(() => {
-    const ctx = canvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    const redraw = () => drawParametricPanel(ctx, WIDTH, HEIGHT, graph, containerIds);
+    const redraw = () => drawHiDpi(canvasRef.current, WIDTH, HEIGHT, (ctx) => drawParametricPanel(ctx, WIDTH, HEIGHT, graph, containerIds));
     redraw();
     return graph.subscribeAll(redraw);
   }, [graph, containerIds]);

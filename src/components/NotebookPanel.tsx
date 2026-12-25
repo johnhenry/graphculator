@@ -1,3 +1,4 @@
+import { canvasAt1x } from "../lib/hi-dpi-canvas.ts";
 import { addLocalSave } from "../lib/local-saves.ts";
 import type { Path2D } from "@johnhenry/math";
 import { useEffect, useRef, useState } from "react";
@@ -511,7 +512,7 @@ export function NotebookPanel() {
       if (block.type !== "graph") return;
       const canvas = canvases?.[canvasIndex];
       canvasIndex++;
-      if (canvas) images.set(i, canvas.toDataURL("image/png"));
+      if (canvas) images.set(i, canvasAt1x(canvas).toDataURL("image/png"));
     });
     return images;
   }

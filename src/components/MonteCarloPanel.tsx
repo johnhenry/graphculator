@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Rng } from "@johnhenry/math-plus-tensor-core";
 import { CellGraph } from "@johnhenry/math";
 import { cellIdsMonteCarlo, type CellIdsMonteCarlo } from "../lib/cell-ids.ts";
+import { drawHiDpi } from "../lib/hi-dpi-canvas.ts";
 import { drawAxes, drawHistogram, drawPath, drawPolyline, drawScatter, type Viewport } from "../lib/render-path.ts";
 import { toScreenX, toScreenY } from "../lib/viewport.ts";
 import {
@@ -406,27 +407,19 @@ export function MonteCarloPanel({ cellId = "monte-carlo-1" }: { cellId?: string 
   }, [graph]);
 
   useEffect(() => {
-    const ctx = dartCanvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    drawMonteCarloDarts(ctx, WIDTH, HEIGHT, dartResult);
+    drawHiDpi(dartCanvasRef.current, WIDTH, HEIGHT, (ctx) => drawMonteCarloDarts(ctx, WIDTH, HEIGHT, dartResult));
   }, [dartResult]);
 
   useEffect(() => {
-    const ctx = convergenceCanvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    drawMonteCarloConvergence(ctx, WIDTH, 120, dartResult);
+    drawHiDpi(convergenceCanvasRef.current, WIDTH, 120, (ctx) => drawMonteCarloConvergence(ctx, WIDTH, 120, dartResult));
   }, [dartResult]);
 
   useEffect(() => {
-    const ctx = histCanvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    drawMonteCarloHistogram(ctx, WIDTH, HEIGHT, histResult);
+    drawHiDpi(histCanvasRef.current, WIDTH, HEIGHT, (ctx) => drawMonteCarloHistogram(ctx, WIDTH, HEIGHT, histResult));
   }, [histResult]);
 
   useEffect(() => {
-    const ctx = integrandCanvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    drawMonteCarloIntegrand(ctx, WIDTH, 220, integrandResult, revealedCheckpoints);
+    drawHiDpi(integrandCanvasRef.current, WIDTH, 220, (ctx) => drawMonteCarloIntegrand(ctx, WIDTH, 220, integrandResult, revealedCheckpoints));
   }, [integrandResult, revealedCheckpoints]);
 
   function updateSeed(value: string) {

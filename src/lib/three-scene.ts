@@ -15,6 +15,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { buildAxesLabelGroup, buildSymmetricAxesHelper, setupCss2DOverlay } from "./axes-3d-labels.ts";
+import { fitRendererToDisplay } from "./hi-dpi-canvas.ts";
 import { getThemeColors, subscribeToThemeChange } from "./theme-colors.ts";
 
 export interface ThreeSceneOptions {
@@ -59,7 +60,7 @@ export function createThreeScene(container: HTMLElement, options: ThreeSceneOpti
   camera.position.set(cameraDistance, cameraDistance, cameraDistance);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-  renderer.setSize(width, height, false);
+  const releaseDisplayFit = fitRendererToDisplay(renderer, width, height, scene, camera);
   container.appendChild(renderer.domElement);
 
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -95,6 +96,7 @@ export function createThreeScene(container: HTMLElement, options: ThreeSceneOpti
       if (disposed) return;
       disposed = true;
       cancelAnimationFrame(raf);
+      releaseDisplayFit();
       unsubscribeTheme();
       controls.dispose();
       renderer.dispose();

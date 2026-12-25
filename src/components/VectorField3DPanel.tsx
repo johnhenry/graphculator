@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { CellGraph } from "@johnhenry/math";
 import { cellIdsVectorField3D } from "../lib/cell-ids.ts";
+import { fitRendererToDisplay } from "../lib/hi-dpi-canvas.ts";
 import { sampleVectorField3D, type VectorField3DPoint } from "../lib/sample-vector-field-3d.ts";
 import { DEFAULT_VECTOR_FIELD_3D_STATE, decodeVectorField3DState, encodeVectorField3DState, type VectorField3DRowState } from "../lib/vector-field-3d-state.ts";
 import { useCellGraphTools } from "../hooks/use-cell-graph-tools.ts";
@@ -230,7 +231,7 @@ export function VectorField3DPanel({ cellId = "vector-field-3d-1" }: { cellId?: 
     cameraRef.current = camera;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-    renderer.setSize(WIDTH, HEIGHT, false);
+    const releaseDisplayFit = fitRendererToDisplay(renderer, WIDTH, HEIGHT, scene, camera);
     container.appendChild(renderer.domElement);
     rendererCanvasRef.current = renderer.domElement;
 
@@ -260,6 +261,7 @@ export function VectorField3DPanel({ cellId = "vector-field-3d-1" }: { cellId?: 
 
     return () => {
       cancelAnimationFrame(raf);
+      releaseDisplayFit();
       unsubscribeTheme();
       controls.dispose();
       renderer.dispose();
