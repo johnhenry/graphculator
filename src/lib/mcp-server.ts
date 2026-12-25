@@ -54,13 +54,12 @@ import { registerMathTools } from "@johnhenry/math-plus-mcp";
 import { err, ok } from "./mcp-result.ts";
 import { buildReopenUrl } from "./gallery-links.ts";
 import { GALLERY_SEEDS } from "./gallery-seeds.ts";
-import { validateGallerySave } from "./gallery-state-validation.ts";
 import {
   getGalleryDb,
   getSavedGraphRecordState,
-  insertSavedGraphRecord,
   listSavedGraphRecords,
   mergeGallerySummaries,
+  publishToGallery,
   type SavedGraphKind,
   type SavedGraphState,
 } from "./saved-graphs.ts";
@@ -187,12 +186,7 @@ export function buildGraphSessionServer(): McpServer {
       },
       async ({ title, kind, state }) => {
         try {
-          const problem = validateGallerySave(title, kind, state);
-          if (problem) throw new Error(`Rejected, nothing saved: ${problem}.`);
-          const db = await getGalleryDb();
-          const id = crypto.randomUUID();
-          const saved = state as unknown as SavedGraphState;
-          insertSavedGraphRecord(db, { id, title: title.trim() || "Untitled", kind, createdAt: Date.now(), state: saved });
+          const { id, state: saved } = await publishToGallery(await getGalleryDb(), { title, kind, state });
           const url = buildReopenUrl(kind, saved);
           return ok(url === undefined ? { id } : { id, url });
         } catch (e) {

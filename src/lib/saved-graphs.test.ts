@@ -11,6 +11,7 @@ import { decodeOdeState, encodeOdeState } from "./ode-state.ts";
 import { decodeOdeSystemState, encodeOdeSystemState } from "./ode-system-state.ts";
 import { decodeRegressionState, encodeRegressionState } from "./regression-state.ts";
 import {
+  checkGalleryCapacity,
   deleteSavedGraphRecord,
   ensureSavedGraphsSchema,
   getSavedGraphRecordState,
@@ -19,6 +20,7 @@ import {
   mergeGallerySummaries,
   migrateJsonRecordsIntoDb,
   migrateSavedGraphRecord,
+  publishToGallery,
 } from "./saved-graphs.ts";
 import { decodeStatisticsState, encodeStatisticsState } from "./statistics-state.ts";
 import { decodeSystemState, encodeSystemState } from "./system-state.ts";
@@ -188,4 +190,50 @@ test("mergeGallerySummaries: every merged seed summary is marked readOnly, DB su
   const seedEntries = merged.filter((e) => e.id !== "db-1");
   assert.equal(seedEntries.length, GALLERY_SEEDS.length);
   assert.ok(seedEntries.every((e) => e.readOnly === true));
+});
+
+test("publishToGallery stores every seed unchanged and returns its id", async () => {
+  const db = testDb();
+  for (const seed of GALLERY_SEEDS) {
+    const { id } = await publishToGallery(db, { title: ` ${seed.title} `, kind: seed.kind, state: seed.state });
+    assert.deepEqual(getSavedGraphRecordState(db, id), seed.state, seed.id);
+  }
+  assert.equal(listSavedGraphRecords(db).length, GALLERY_SEEDS.length);
+  assert.ok(listSavedGraphRecords(db).some((r) => r.title === GALLERY_SEEDS[0]!.title));
+});
+
+test("publishToGallery rejects bad input and stores nothing", async () => {
+  const db = testDb();
+  const bad: Array<[RegExp, { title: unknown; kind: unknown; state: unknown }]> = [
+    [/title must be a string/, { title: 5, kind: "multi", state: MULTI_STATE }],
+    [/title is 201 characters/, { title: "x".repeat(201), kind: "multi", state: MULTI_STATE }],
+    [/not a known saved-graph kind/, { title: "t", kind: "nope", state: MULTI_STATE }],
+    [/not a known saved-graph kind/, { title: "t", kind: "constructor", state: MULTI_STATE }],
+    [/state must be a JSON object/, { title: "t", kind: "multi", state: "hello" }],
+    [/state must be a JSON object/, { title: "t", kind: "multi", state: undefined }],
+    [/state/, { title: "t", kind: "notebook", state: MULTI_STATE }],
+    [/state is \d+ bytes \(max 262144\)/, { title: "t", kind: "multi", state: { ...MULTI_STATE, extra: Array.from({ length: 20 }, () => "x".repeat(20_000)) } }],
+  ];
+  for (const [message, input] of bad) await assert.rejects(publishToGallery(db, input), message);
+  assert.equal(listSavedGraphRecords(db).length, 0);
+});
+
+test("a small value whose shared references expand to a huge tree is rejected quickly", async () => {
+  let node: unknown = "x";
+  for (let i = 0; i < 8; i++) node = Array.from({ length: 1000 }, () => node);
+  const t0 = performance.now();
+  await assert.rejects(publishToGallery(testDb(), { title: "t", kind: "multi", state: { ...MULTI_STATE, extra: node } }), /larger than/);
+  assert.ok(performance.now() - t0 < 1000);
+});
+
+test("the gallery refuses new entries at the row cap and the byte cap, and keeps what it has", async () => {
+  const db = testDb();
+  const input = { title: "t", kind: "multi", state: MULTI_STATE };
+  const size = Buffer.byteLength(JSON.stringify(MULTI_STATE), "utf8");
+  await publishToGallery(db, input, { rows: 2, bytes: 1e6 });
+  await publishToGallery(db, input, { rows: 2, bytes: 1e6 });
+  await assert.rejects(publishToGallery(db, input, { rows: 2, bytes: 1e6 }), /gallery is full \(2 entries\)/);
+  await assert.rejects(publishToGallery(db, input, { rows: 10, bytes: size * 3 - 1 }), /gallery is full \(\d+ bytes\)/);
+  assert.equal(listSavedGraphRecords(db).length, 2);
+  assert.equal(checkGalleryCapacity(db, size, { rows: 10, bytes: size * 3 }), null);
 });

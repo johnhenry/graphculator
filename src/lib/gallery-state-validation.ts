@@ -1,5 +1,6 @@
 /**
- * Validation for `gallery_save`'s `state` (MCP write path). A state is
+ * Validation for every write to the shared gallery: the MCP `gallery_save`
+ * tool and the app's own `saveGraph` server function. A state is
  * accepted only if the same per-kind codec the app uses when a panel loads
  * it (`decodeXState(encodeXState(state))`, which also does the app's own
  * version upgrades) accepts it, and it is within the size limits below. The
@@ -53,8 +54,21 @@ function isLoadable(kind: SavedGraphKind, state: unknown): boolean {
   }
 }
 
-/** Walks the value checking size limits; returns a problem naming the path, or null. */
-function checkLimits(value: unknown, path: string, depth: number): string | null {
+/** Runtime check of a caller-supplied kind (a server function's argument types are not enforced). */
+export function isSavedGraphKind(kind: unknown): kind is SavedGraphKind {
+  return typeof kind === "string" && Object.hasOwn(ROUND_TRIP, kind);
+}
+
+/**
+ * Walks the value checking size limits; returns a problem naming the path, or null.
+ * `seen.bytes` is a running lower bound of the serialized size. It stops the walk
+ * early once it is far past the cap (a smaller overrun gets the exact size
+ * below), which matters for values that arrive with shared references (a server
+ * function's payload can): a few KB on the wire can expand to an enormous tree.
+ */
+function checkLimits(value: unknown, path: string, depth: number, seen: { bytes: number }): string | null {
+  seen.bytes += typeof value === "string" ? value.length + 2 : 1;
+  if (seen.bytes > 4 * MAX_STATE_BYTES) return `state is larger than ${MAX_STATE_BYTES} bytes`;
   if (typeof value === "string") {
     return value.length > MAX_STRING_LENGTH ? `${clip(path)} is a string of ${value.length} characters (max ${MAX_STRING_LENGTH})` : null;
   }
@@ -63,7 +77,7 @@ function checkLimits(value: unknown, path: string, depth: number): string | null
   if (Array.isArray(value)) {
     if (value.length > MAX_ARRAY_LENGTH) return `${clip(path)} has ${value.length} items (max ${MAX_ARRAY_LENGTH})`;
     for (let i = 0; i < value.length; i++) {
-      const p = checkLimits(value[i], `${path}[${i}]`, depth + 1);
+      const p = checkLimits(value[i], `${path}[${i}]`, depth + 1, seen);
       if (p) return p;
     }
     return null;
@@ -71,7 +85,9 @@ function checkLimits(value: unknown, path: string, depth: number): string | null
   const entries = Object.entries(value);
   if (entries.length > MAX_OBJECT_KEYS) return `${clip(path)} has ${entries.length} keys (max ${MAX_OBJECT_KEYS})`;
   for (const [k, v] of entries) {
-    const p = checkLimits(v, `${path}.${k}`, depth + 1);
+    if (v === undefined) continue; // dropped by JSON.stringify, so it takes no space
+    seen.bytes += k.length + 3;
+    const p = checkLimits(v, `${path}.${k}`, depth + 1, seen);
     if (p) return p;
   }
   return null;
@@ -137,11 +153,13 @@ function locateProblem(kind: SavedGraphKind, state: Record<string, unknown>): st
 }
 
 /** Returns a message naming the problem, or null when the save is acceptable. */
-export function validateGallerySave(title: string, kind: SavedGraphKind, state: unknown): string | null {
+export function validateGallerySave(title: unknown, kind: unknown, state: unknown): string | null {
+  if (typeof title !== "string") return "title must be a string";
+  if (!isSavedGraphKind(kind)) return "kind is not a known saved-graph kind";
   if (title.length > MAX_TITLE_LENGTH) return `title is ${title.length} characters (max ${MAX_TITLE_LENGTH})`;
   if (typeof state !== "object" || state === null || Array.isArray(state)) return "state must be a JSON object";
   // Depth/width limits first: they are cheap and keep JSON.stringify below from recursing on a hostile shape.
-  const limit = checkLimits(state, "state", 0);
+  const limit = checkLimits(state, "state", 0, { bytes: 0 });
   if (limit) return limit;
   const size = Buffer.byteLength(JSON.stringify(state), "utf8");
   if (size > MAX_STATE_BYTES) return `state is ${size} bytes (max ${MAX_STATE_BYTES})`;

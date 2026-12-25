@@ -134,6 +134,58 @@ export function getSavedGraphRecordState(db: DatabaseSync, id: string): SavedGra
   return row === undefined ? undefined : (JSON.parse(row.state) as SavedGraphState);
 }
 
+/**
+ * Total caps for the shared gallery. Publishing past either one is refused
+ * with an error; existing entries are never evicted to make room. Rows already
+ * stored (including ones over the cap) stay readable.
+ */
+export const MAX_GALLERY_ROWS = 2_000;
+export const MAX_GALLERY_BYTES = 64 * 1024 * 1024;
+
+/** A message when storing `addedBytes` more would pass a cap, or null when there is room. */
+export function checkGalleryCapacity(
+  db: DatabaseSync,
+  addedBytes: number,
+  limits: { rows: number; bytes: number } = { rows: MAX_GALLERY_ROWS, bytes: MAX_GALLERY_BYTES },
+): string | null {
+  const { rows, bytes } = db
+    .prepare("SELECT COUNT(*) AS rows, COALESCE(SUM(LENGTH(CAST(state AS BLOB))), 0) AS bytes FROM saved_graphs")
+    .get() as { rows: number; bytes: number };
+  if (rows >= limits.rows) return `the shared gallery is full (${limits.rows} entries); delete an entry first`;
+  if (bytes + addedBytes > limits.bytes) return `the shared gallery is full (${limits.bytes} bytes); delete an entry first`;
+  return null;
+}
+
+/**
+ * The one write path into the shared gallery for untrusted input: validates
+ * title, kind and state (gallery-state-validation.ts), checks the total caps,
+ * then inserts. Throws, with nothing stored, when any check fails.
+ *
+ * The validator is imported on demand because it pulls in every panel's state
+ * codec and this module is also loaded by the browser bundle.
+ */
+export async function publishToGallery(
+  db: DatabaseSync,
+  input: { title: unknown; kind: unknown; state: unknown },
+  limits?: { rows: number; bytes: number },
+): Promise<SavedGraphRecord> {
+  const { validateGallerySave } = await import("./gallery-state-validation.ts");
+  const reject = (problem: string) => new Error(`Rejected, nothing saved: ${problem}.`);
+  const problem = validateGallerySave(input.title, input.kind, input.state);
+  if (problem) throw reject(problem);
+  const full = checkGalleryCapacity(db, Buffer.byteLength(JSON.stringify(input.state), "utf8"), limits);
+  if (full) throw reject(full);
+  const record: SavedGraphRecord = {
+    id: crypto.randomUUID(),
+    title: (input.title as string).trim() || "Untitled",
+    kind: input.kind as SavedGraphKind,
+    createdAt: Date.now(),
+    state: input.state as SavedGraphState,
+  };
+  insertSavedGraphRecord(db, record);
+  return record;
+}
+
 export function deleteSavedGraphRecord(db: DatabaseSync, id: string): void {
   db.prepare("DELETE FROM saved_graphs WHERE id = ?").run(id);
 }
@@ -187,9 +239,7 @@ export async function getGalleryDb(): Promise<DatabaseSync> {
 export const saveGraph = createServerFn({ method: "POST" })
   .validator((data: { title: string; kind: SavedGraphKind; state: SavedGraphState }) => data)
   .handler(async ({ data }): Promise<{ id: string }> => {
-    const db = await getGalleryDb();
-    const id = crypto.randomUUID();
-    insertSavedGraphRecord(db, { id, title: data.title.trim() || "Untitled", createdAt: Date.now(), kind: data.kind, state: data.state });
+    const { id } = await publishToGallery(await getGalleryDb(), data);
     return { id };
   });
 
