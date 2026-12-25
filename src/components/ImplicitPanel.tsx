@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { CellGraph } from "@johnhenry/math";
 import { cellIdsImplicit } from "../lib/cell-ids.ts";
 import { useCellGraphTools } from "../hooks/use-cell-graph-tools.ts";
+import { drawHiDpi } from "../lib/hi-dpi-canvas.ts";
 import { drawAxes, drawImplicitBoxes, drawImplicitCurve, drawVectorField, hexToRgba, type Viewport } from "../lib/render-path.ts";
 import { sampleImplicitCurve, type ImplicitSegment } from "../lib/sample-implicit.ts";
 import { sampleImplicitCurveIntervalBoxes, type ImplicitBox } from "../lib/interval-implicit.ts";
@@ -343,9 +344,7 @@ export function ImplicitPanel({ cellId = "implicit-1" }: ImplicitPanelProps = {}
   // track a dynamic row count anyway (React's rules of hooks require a
   // static hook list).
   useEffect(() => {
-    const ctx = canvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    const redraw = () => drawImplicitPanel(ctx, WIDTH, HEIGHT, graph, containerIds);
+    const redraw = () => drawHiDpi(canvasRef.current, WIDTH, HEIGHT, (ctx) => drawImplicitPanel(ctx, WIDTH, HEIGHT, graph, containerIds));
     redraw();
     return graph.subscribeAll(redraw);
   }, [graph, containerIds]);

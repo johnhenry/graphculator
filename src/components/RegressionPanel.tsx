@@ -1,4 +1,5 @@
 import { GraphUtils, Numerical, Statistics, Symbolic, Vector, type Path2D } from "@johnhenry/math";
+import { drawHiDpi } from "../lib/hi-dpi-canvas.ts";
 import { addLocalSave } from "../lib/local-saves.ts";
 import type { CSSProperties } from "react";
 import { useEffect, useRef, useState } from "react";
@@ -722,9 +723,7 @@ export function RegressionPanel({ cellId = "regression-1", graph: externalGraph,
   useEffect(() => {
     function redraw() {
       const { viewport, datasets } = collectRegressionDrawState(graph, containerIds, plotCacheRef.current);
-      const ctx = canvasRef.current?.getContext("2d");
-      if (!ctx) return;
-      drawRegressionCanvas(ctx, WIDTH, HEIGHT, viewport, datasets);
+      drawHiDpi(canvasRef.current, WIDTH, HEIGHT, (ctx) => drawRegressionCanvas(ctx, WIDTH, HEIGHT, viewport, datasets));
     }
     redraw();
     return graph.subscribeAll(redraw);

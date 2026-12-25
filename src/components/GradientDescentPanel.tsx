@@ -14,6 +14,7 @@ import {
   type GradientDescentState,
 } from "../lib/gradient-descent-state.ts";
 import { runGradientDescent, type DescentPoint, type DescentResult, type OptimizerType } from "../lib/gradient-descent.ts";
+import { drawHiDpi, fitRendererToDisplay } from "../lib/hi-dpi-canvas.ts";
 import { meshToGeometry, meshToMaterial } from "../lib/mesh-to-geometry.ts";
 import { drawAxes, drawImplicitCurve, drawPoint, drawPolyline } from "../lib/render-path.ts";
 import { sampleSurface } from "../lib/sample-surface.ts";
@@ -336,9 +337,7 @@ export function GradientDescentPanel({ cellId = "gd-1" }: { cellId?: string } = 
   }, [graph]);
 
   useEffect(() => {
-    const ctx = canvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    drawGradientDescentContour(ctx, WIDTH, HEIGHT, contoursResult, descentResults, startX, startY, time);
+    drawHiDpi(canvasRef.current, WIDTH, HEIGHT, (ctx) => drawGradientDescentContour(ctx, WIDTH, HEIGHT, contoursResult, descentResults, startX, startY, time));
   }, [contoursResult, descentResults, startX, startY, time]);
 
   // Mount-once 3D scene setup (issue #33's remaining scope: the racing
@@ -361,7 +360,7 @@ export function GradientDescentPanel({ cellId = "gd-1" }: { cellId?: string } = 
     cameraRef.current = camera;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-    renderer.setSize(WIDTH, HEIGHT, false);
+    const releaseDisplayFit = fitRendererToDisplay(renderer, WIDTH, HEIGHT, scene, camera);
     container.appendChild(renderer.domElement);
     rendererCanvasRef3D.current = renderer.domElement;
 
@@ -395,6 +394,7 @@ export function GradientDescentPanel({ cellId = "gd-1" }: { cellId?: string } = 
 
     return () => {
       cancelAnimationFrame(raf);
+      releaseDisplayFit();
       unsubscribeTheme();
       controls.dispose();
       renderer.dispose();

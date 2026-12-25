@@ -31,6 +31,7 @@ import { cellIdsOmnigraph, cellIdsOmnigraphRow, type CellIdsOmnigraph } from "..
 import { evaluateComplex, type ComplexEnv } from "../lib/complex-eval.ts";
 import { renderDomainColoring } from "../lib/complex-raster.ts";
 import { equationToImplicitZero } from "../lib/equation-to-zero.ts";
+import { drawHiDpi } from "../lib/hi-dpi-canvas.ts";
 import { preprocessImplicitMultiplication } from "../lib/implicit-mult.ts";
 import { meshToGeometry, meshToMaterial } from "../lib/mesh-to-geometry.ts";
 import { appendRow, paletteColor, removeRow } from "../lib/multi-panel-rows.ts";
@@ -836,10 +837,8 @@ export function OmnigraphPanel({ cellId = "omnigraph-1" }: OmnigraphPanelProps =
   // in 3D mode, so the previous ctx is gone).
   useEffect(() => {
     if (is3D) return;
-    const ctx = canvasRef.current?.getContext("2d");
-    if (!ctx) return;
     if (!previewCanvasRef.current && typeof document !== "undefined") previewCanvasRef.current = document.createElement("canvas");
-    const redraw = () => drawOmnigraph2D(ctx, WIDTH, HEIGHT, graph, containerIds, previewCanvasRef.current ?? undefined);
+    const redraw = () => drawHiDpi(canvasRef.current, WIDTH, HEIGHT, (ctx) => drawOmnigraph2D(ctx, WIDTH, HEIGHT, graph, containerIds, previewCanvasRef.current ?? undefined));
     redraw();
     return graph.subscribeAll(redraw);
   }, [graph, containerIds, is3D]);

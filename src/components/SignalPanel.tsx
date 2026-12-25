@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { useEffect, useRef, useState } from "react";
 import { CellGraph } from "@johnhenry/math";
 import { cellIdsSignal, type CellIdsSignal } from "../lib/cell-ids.ts";
+import { drawHiDpi } from "../lib/hi-dpi-canvas.ts";
 import { DEFAULT_SIGNAL_STATE, decodeSignalState, encodeSignalState, type SignalState, type SinusoidTerm } from "../lib/signal-state.ts";
 import { resolveNaturalLanguageQuery } from "../lib/nl-query.ts";
 import { resolveFilterCommand } from "../lib/nl-query-filter.ts";
@@ -675,57 +676,39 @@ export function SignalPanel({ cellId = "signal-1" }: { cellId?: string } = {}) {
   }, [graph]);
 
   useEffect(() => {
-    const ctx = waveformCanvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    drawSignalWaveform(ctx, WAVEFORM_WIDTH, WAVEFORM_HEIGHT, waveformResult);
+    drawHiDpi(waveformCanvasRef.current, WAVEFORM_WIDTH, WAVEFORM_HEIGHT, (ctx) => drawSignalWaveform(ctx, WAVEFORM_WIDTH, WAVEFORM_HEIGHT, waveformResult));
   }, [waveformResult, activeTab]);
 
   useEffect(() => {
-    const ctx = spectrumCanvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    drawSignalSpectrum(ctx, SPECTRUM_WIDTH, SPECTRUM_HEIGHT, spectrumResult, showPeaks, peaksResult);
+    drawHiDpi(spectrumCanvasRef.current, SPECTRUM_WIDTH, SPECTRUM_HEIGHT, (ctx) => drawSignalSpectrum(ctx, SPECTRUM_WIDTH, SPECTRUM_HEIGHT, spectrumResult, showPeaks, peaksResult));
   }, [spectrumResult, showPeaks, peaksResult, activeTab]);
 
   useEffect(() => {
-    const ctx = spectrogramCanvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    drawSignalSpectrogram(ctx, SPECTROGRAM_WIDTH, SPECTROGRAM_HEIGHT, spectrogramResult);
+    drawHiDpi(spectrogramCanvasRef.current, SPECTROGRAM_WIDTH, SPECTROGRAM_HEIGHT, (ctx) => drawSignalSpectrogram(ctx, SPECTROGRAM_WIDTH, SPECTROGRAM_HEIGHT, spectrogramResult));
   }, [spectrogramResult, activeTab]);
 
   useEffect(() => {
-    const ctx = correlationCanvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    drawSignalCorrelation(ctx, CORRELATION_WIDTH, CORRELATION_HEIGHT, showCorrelation, correlationResult);
+    drawHiDpi(correlationCanvasRef.current, CORRELATION_WIDTH, CORRELATION_HEIGHT, (ctx) => drawSignalCorrelation(ctx, CORRELATION_WIDTH, CORRELATION_HEIGHT, showCorrelation, correlationResult));
   }, [showCorrelation, correlationResult, activeTab]);
 
   useEffect(() => {
-    const ctx = resampleCanvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    drawSignalWaveform(ctx, WAVEFORM_WIDTH, WAVEFORM_HEIGHT, showResample ? resampleResult : { ok: false, message: "" }, "#0891b2");
+    drawHiDpi(resampleCanvasRef.current, WAVEFORM_WIDTH, WAVEFORM_HEIGHT, (ctx) => drawSignalWaveform(ctx, WAVEFORM_WIDTH, WAVEFORM_HEIGHT, showResample ? resampleResult : { ok: false, message: "" }, "#0891b2"));
   }, [showResample, resampleResult, activeTab]);
 
   useEffect(() => {
-    const ctx = filteredWaveformCanvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    drawSignalWaveform(ctx, WAVEFORM_WIDTH, WAVEFORM_HEIGHT, showFilter ? filteredWaveformResult : { ok: false, message: "" }, "#0d9488");
+    drawHiDpi(filteredWaveformCanvasRef.current, WAVEFORM_WIDTH, WAVEFORM_HEIGHT, (ctx) => drawSignalWaveform(ctx, WAVEFORM_WIDTH, WAVEFORM_HEIGHT, showFilter ? filteredWaveformResult : { ok: false, message: "" }, "#0d9488"));
   }, [showFilter, filteredWaveformResult, activeTab]);
 
   useEffect(() => {
-    const ctx = bodeMagnitudeCanvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    drawSignalBodeMagnitude(ctx, BODE_WIDTH, BODE_HEIGHT, showFilter, bodeResult);
+    drawHiDpi(bodeMagnitudeCanvasRef.current, BODE_WIDTH, BODE_HEIGHT, (ctx) => drawSignalBodeMagnitude(ctx, BODE_WIDTH, BODE_HEIGHT, showFilter, bodeResult));
   }, [showFilter, bodeResult, activeTab]);
 
   useEffect(() => {
-    const ctx = bodePhaseCanvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    drawSignalBodePhase(ctx, BODE_WIDTH, BODE_HEIGHT, showFilter, bodeResult);
+    drawHiDpi(bodePhaseCanvasRef.current, BODE_WIDTH, BODE_HEIGHT, (ctx) => drawSignalBodePhase(ctx, BODE_WIDTH, BODE_HEIGHT, showFilter, bodeResult));
   }, [showFilter, bodeResult, activeTab]);
 
   useEffect(() => {
-    const ctx = psdCanvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    drawSignalPsd(ctx, PSD_WIDTH, PSD_HEIGHT, showFilter, psdBeforeResult, psdAfterResult);
+    drawHiDpi(psdCanvasRef.current, PSD_WIDTH, PSD_HEIGHT, (ctx) => drawSignalPsd(ctx, PSD_WIDTH, PSD_HEIGHT, showFilter, psdBeforeResult, psdAfterResult));
   }, [showFilter, psdBeforeResult, psdAfterResult, activeTab]);
 
   return (

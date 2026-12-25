@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CellGraph } from "@johnhenry/math";
 import { cellIdsImageFrequency, type CellIdsImageFrequency } from "../lib/cell-ids.ts";
+import { drawHiDpi } from "../lib/hi-dpi-canvas.ts";
 import {
   DEFAULT_IMAGE_FREQUENCY_STATE,
   decodeImageFrequencyState,
@@ -296,13 +297,10 @@ export function ImageFrequencyPanel({ cellId = "image-freq-1" }: { cellId?: stri
   }
 
   useEffect(() => {
-    const original = originalCanvasRef.current?.getContext("2d");
-    const spectrum = spectrumCanvasRef.current?.getContext("2d");
-    const filtered = filteredCanvasRef.current?.getContext("2d");
-    if (!original || !spectrum || !filtered) return;
-    drawImageFrequencyGrid(original, CANVAS_SIZE, CANVAS_SIZE, result.ok ? result.value.original : null);
-    drawImageFrequencyGrid(spectrum, CANVAS_SIZE, CANVAS_SIZE, result.ok ? result.value.magnitudeSpectrum : null);
-    drawImageFrequencyGrid(filtered, CANVAS_SIZE, CANVAS_SIZE, result.ok ? result.value.filtered : null);
+    const grids = result.ok ? result.value : null;
+    drawHiDpi(originalCanvasRef.current, CANVAS_SIZE, CANVAS_SIZE, (ctx) => drawImageFrequencyGrid(ctx, CANVAS_SIZE, CANVAS_SIZE, grids?.original ?? null));
+    drawHiDpi(spectrumCanvasRef.current, CANVAS_SIZE, CANVAS_SIZE, (ctx) => drawImageFrequencyGrid(ctx, CANVAS_SIZE, CANVAS_SIZE, grids?.magnitudeSpectrum ?? null));
+    drawHiDpi(filteredCanvasRef.current, CANVAS_SIZE, CANVAS_SIZE, (ctx) => drawImageFrequencyGrid(ctx, CANVAS_SIZE, CANVAS_SIZE, grids?.filtered ?? null));
   }, [result]);
 
   return (

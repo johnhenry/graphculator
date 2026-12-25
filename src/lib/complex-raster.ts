@@ -1,4 +1,5 @@
 import { ComplexNumber } from "@johnhenry/math";
+import { putRaster } from "./hi-dpi-canvas.ts";
 import type { Viewport } from "./viewport.ts";
 
 export type ComplexFn = (z: ComplexNumber) => ComplexNumber;
@@ -71,5 +72,5 @@ export function renderDomainColoring(ctx: CanvasRenderingContext2D, width: numbe
       image.data[idx + 3] = 255;
     }
   }
-  ctx.putImageData(image, 0, 0);
+  putRaster(ctx, image);
 }

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { downloadCanvasPng, downloadCanvasPngAtScale, downloadThreeCanvasPngAtScale, pngExportFilename } from "../lib/canvas-export.ts";
+import { canvasAt1x } from "../lib/hi-dpi-canvas.ts";
 
 export interface PngExportButtonProps {
   getCanvas: () => HTMLCanvasElement | null;
@@ -41,7 +42,7 @@ export function PngExportButton({ getCanvas, label, renderAtScale, renderThreeAt
       return;
     }
     try {
-      await downloadCanvasPng(canvas, pngExportFilename(label));
+      await downloadCanvasPng(canvasAt1x(canvas), pngExportFilename(label));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }

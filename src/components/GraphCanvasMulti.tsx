@@ -1,4 +1,5 @@
 import type { Path2D } from "@johnhenry/math";
+import { drawHiDpi } from "../lib/hi-dpi-canvas.ts";
 import { addLocalSave } from "../lib/local-saves.ts";
 import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 import { CellGraph } from "@johnhenry/math";
@@ -844,10 +845,8 @@ export function GraphCanvasMulti() {
   // visibility does, and a fixed hook-per-row list can't track a dynamic
   // row count anyway (React's rules of hooks require a static hook list).
   useEffect(() => {
-    const ctx = canvasRef.current?.getContext("2d");
-    if (!ctx) return;
+    if (!canvasRef.current) return;
     function redraw() {
-      if (!ctx) return;
       // Issue #50: regenerate the accessible-name description alongside
       // every redraw, from the primary row's already-computed roots/
       // extrema/discontinuities -- cheap (string formatting over data
@@ -871,7 +870,7 @@ export function GraphCanvasMulti() {
         }
       }
 
-      drawGraphCanvasMulti(ctx, WIDTH, HEIGHT, graph, selectedAnnotationId);
+      drawHiDpi(canvasRef.current, WIDTH, HEIGHT, (ctx) => drawGraphCanvasMulti(ctx, WIDTH, HEIGHT, graph, selectedAnnotationId));
     }
     redraw();
     return graph.subscribeAll(redraw);

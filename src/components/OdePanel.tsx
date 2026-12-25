@@ -1,4 +1,5 @@
 import type { Path2D } from "@johnhenry/math";
+import { drawHiDpi } from "../lib/hi-dpi-canvas.ts";
 import { addLocalSave } from "../lib/local-saves.ts";
 import { useEffect, useRef, useState } from "react";
 import { CellGraph } from "@johnhenry/math";
@@ -355,9 +356,7 @@ export function OdePanel({ cellId = "ode-1", graph: externalGraph, syncUrl = tru
   // any individual row's own cells do -- graph.subscribeAll rather than
   // per-row useCell hooks, same reasoning as Ode2Panel's identical redraw.
   useEffect(() => {
-    const ctx = canvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    const redraw = () => drawOdePanel(ctx, WIDTH, HEIGHT, graph, containerIds);
+    const redraw = () => drawHiDpi(canvasRef.current, WIDTH, HEIGHT, (ctx) => drawOdePanel(ctx, WIDTH, HEIGHT, graph, containerIds));
     redraw();
     return graph.subscribeAll(redraw);
   }, [graph, containerIds]);

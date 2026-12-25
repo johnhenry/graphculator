@@ -8,6 +8,7 @@ import {
   type FourierState,
 } from "../lib/fourier-state.ts";
 import { sampleFourierPartialSum, type FourierWaveType } from "../lib/fourier-series.ts";
+import { drawHiDpi } from "../lib/hi-dpi-canvas.ts";
 import { drawAxes, drawPolyline, type Viewport } from "../lib/render-path.ts";
 import { getThemeColors } from "../lib/theme-colors.ts";
 import { polylineToSvgDocument } from "../lib/svg-export.ts";
@@ -175,9 +176,7 @@ export function FourierPanel({ cellId = "fourier-1" }: { cellId?: string } = {})
   }, []);
 
   useEffect(() => {
-    const ctx = canvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    drawFourierPanel(ctx, WIDTH, HEIGHT, viewport, samples);
+    drawHiDpi(canvasRef.current, WIDTH, HEIGHT, (ctx) => drawFourierPanel(ctx, WIDTH, HEIGHT, viewport, samples));
   }, [samples, viewport]);
 
   /** Copies a pending live-viewport override into the committed viewport (the gesture-end resample) -- shared by pan/pinch release and the wheel-zoom debounce below. */

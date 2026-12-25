@@ -1,6 +1,7 @@
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { startStreamingExportJob } from "../lib/export-streaming-video.ts";
+import { drawHiDpi } from "../lib/hi-dpi-canvas.ts";
 import { drawAxes, drawPolyline, type Viewport } from "../lib/render-path.ts";
 import {
   computeWindowedAverage,
@@ -211,10 +212,7 @@ export function StreamingDatasetPanel() {
   }
 
   useEffect(() => {
-    const canvas = timingCanvasRef.current;
-    const ctx = canvas?.getContext("2d");
-    if (!ctx) return;
-    drawPrefetchTimingChart(ctx, TIMING_WIDTH, TIMING_HEIGHT, withPrefetchArrivals, withoutPrefetchArrivals);
+    drawHiDpi(timingCanvasRef.current, TIMING_WIDTH, TIMING_HEIGHT, (ctx) => drawPrefetchTimingChart(ctx, TIMING_WIDTH, TIMING_HEIGHT, withPrefetchArrivals, withoutPrefetchArrivals));
   }, [withPrefetchArrivals, withoutPrefetchArrivals]);
 
   // Demo C: mapConcurrent -- ordered vs. completion-order
@@ -289,10 +287,7 @@ export function StreamingDatasetPanel() {
   }, []);
 
   useEffect(() => {
-    const canvas = smoothingCanvasRef.current;
-    const ctx = canvas?.getContext("2d");
-    if (!ctx) return;
-    drawSmoothingChart(ctx, SMOOTHING_WIDTH, SMOOTHING_HEIGHT, rawSignal, smoothedSignal, appliedWindowSize);
+    drawHiDpi(smoothingCanvasRef.current, SMOOTHING_WIDTH, SMOOTHING_HEIGHT, (ctx) => drawSmoothingChart(ctx, SMOOTHING_WIDTH, SMOOTHING_HEIGHT, rawSignal, smoothedSignal, appliedWindowSize));
   }, [rawSignal, smoothedSignal, appliedWindowSize]);
 
   // Demo E: tee -- independent consumers, unbounded buffering
@@ -331,10 +326,7 @@ export function StreamingDatasetPanel() {
   }
 
   useEffect(() => {
-    const canvas = teeCanvasRef.current;
-    const ctx = canvas?.getContext("2d");
-    if (!ctx) return;
-    drawTeeTimingChart(ctx, TIMING_WIDTH, TIMING_HEIGHT, fastArrivals, slowArrivals);
+    drawHiDpi(teeCanvasRef.current, TIMING_WIDTH, TIMING_HEIGHT, (ctx) => drawTeeTimingChart(ctx, TIMING_WIDTH, TIMING_HEIGHT, fastArrivals, slowArrivals));
   }, [fastArrivals, slowArrivals]);
 
   const currentEpoch = epochs?.[epochIndex] ?? null;

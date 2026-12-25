@@ -4,6 +4,7 @@ import { CellGraph } from "@johnhenry/math";
 import { cellIdsMatrix, type CellIdsMatrix } from "../lib/cell-ids.ts";
 import { circularLayout } from "../lib/graph-ops.ts";
 import { matrixToGraph } from "../lib/frobenius.ts";
+import { drawHiDpi } from "../lib/hi-dpi-canvas.ts";
 import { resolveMatrixChatCommand } from "../lib/matrix-chat-commands.ts";
 import {
   computeDecompositions,
@@ -156,9 +157,7 @@ export function drawMatrixGraph(ctx: CanvasRenderingContext2D, width: number, he
 function MatrixGraphView({ matrixGraph }: { matrixGraph: Graph<string> | null }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
-    const ctx = canvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    drawMatrixGraph(ctx, MATRIX_GRAPH_SIZE, MATRIX_GRAPH_SIZE, matrixGraph);
+    drawHiDpi(canvasRef.current, MATRIX_GRAPH_SIZE, MATRIX_GRAPH_SIZE, (ctx) => drawMatrixGraph(ctx, MATRIX_GRAPH_SIZE, MATRIX_GRAPH_SIZE, matrixGraph));
   }, [matrixGraph]);
   if (!matrixGraph) return <p style={{ color: "var(--muted)", fontSize: "0.85rem" }}>Directed-graph view needs a square matrix.</p>;
   return (
@@ -323,9 +322,7 @@ export function MatrixPanel({ cellId = "matrix-1" }: { cellId?: string } = {}) {
   }, [graph]);
 
   useEffect(() => {
-    const ctx = rootCanvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    drawMatrixRootsPanel(ctx, ROOT_CANVAS_SIZE, ROOT_CANVAS_SIZE, polyRoots);
+    drawHiDpi(rootCanvasRef.current, ROOT_CANVAS_SIZE, ROOT_CANVAS_SIZE, (ctx) => drawMatrixRootsPanel(ctx, ROOT_CANVAS_SIZE, ROOT_CANVAS_SIZE, polyRoots));
   }, [polyRoots]);
 
   function updateMatrixText(value: string) {

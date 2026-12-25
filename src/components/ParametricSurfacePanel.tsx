@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { CellGraph } from "@johnhenry/math";
 import { cellIdsParametricSurface, type CellIdsParametricSurface } from "../lib/cell-ids.ts";
+import { fitRendererToDisplay } from "../lib/hi-dpi-canvas.ts";
 import { meshToGeometry, meshToMaterial } from "../lib/mesh-to-geometry.ts";
 import { PARAMETRIC_PRESETS, sampleParametricSurface } from "../lib/sample-parametric-surface.ts";
 import {
@@ -268,7 +269,7 @@ export function ParametricSurfacePanel({ cellId = "param-surface-1" }: { cellId?
     cameraRef.current = camera;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-    renderer.setSize(WIDTH, HEIGHT, false);
+    const releaseDisplayFit = fitRendererToDisplay(renderer, WIDTH, HEIGHT, scene, camera);
     container.appendChild(renderer.domElement);
     rendererCanvasRef.current = renderer.domElement;
 
@@ -298,6 +299,7 @@ export function ParametricSurfacePanel({ cellId = "param-surface-1" }: { cellId?
 
     return () => {
       cancelAnimationFrame(raf);
+      releaseDisplayFit();
       unsubscribeTheme();
       controls.dispose();
       renderer.dispose();

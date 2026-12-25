@@ -2,6 +2,7 @@ import type { Path2D } from "@johnhenry/math";
 import { type PointerEvent as ReactPointerEvent, useEffect, useRef } from "react";
 import { CellGraph } from "@johnhenry/math";
 import { cellIdsOde2 } from "../lib/cell-ids.ts";
+import { drawHiDpi } from "../lib/hi-dpi-canvas.ts";
 import { drawAxes, drawPath, type Viewport } from "../lib/render-path.ts";
 import { attemptOde2ndOrderClosedForm, type Ode2ndOrderClosedFormAttempt, sampleOde2ndOrderSolution } from "../lib/sample-ode.ts";
 import { DEFAULT_ODE2_STATE, decodeOde2State, encodeOde2State, type Ode2RowState } from "../lib/ode2-state.ts";
@@ -302,9 +303,7 @@ export function Ode2Panel({ cellId = "ode2-1" }: { cellId?: string } = {}) {
   // or any individual row's own cells do -- graph.subscribeAll rather than
   // per-row useCell hooks, same reasoning as every other multi-row panel.
   useEffect(() => {
-    const ctx = canvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    const redraw = () => drawOde2Panel(ctx, WIDTH, HEIGHT, graph, containerIds);
+    const redraw = () => drawHiDpi(canvasRef.current, WIDTH, HEIGHT, (ctx) => drawOde2Panel(ctx, WIDTH, HEIGHT, graph, containerIds));
     redraw();
     return graph.subscribeAll(redraw);
   }, [graph, containerIds]);

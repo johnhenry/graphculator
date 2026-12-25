@@ -2,6 +2,7 @@ import type { Path2D } from "@johnhenry/math";
 import { type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef } from "react";
 import { CellGraph } from "@johnhenry/math";
 import { cellIdsTaylor } from "../lib/cell-ids.ts";
+import { drawHiDpi } from "../lib/hi-dpi-canvas.ts";
 import { drawAxes, drawPath, type Viewport } from "../lib/render-path.ts";
 import { resolveNaturalLanguageQuery } from "../lib/nl-query.ts";
 import { computeLimit, computeTaylorApproximation, type LimitDirection } from "../lib/taylor-approx.ts";
@@ -333,9 +334,7 @@ export function TaylorPanel({ cellId = "taylor-1" }: { cellId?: string } = {}) {
   // GraphCanvasMulti's own reference implementation already does -- see
   // this file's own test for the updated expectation.
   useEffect(() => {
-    const ctx = canvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    const redraw = () => drawTaylorPanel(ctx, WIDTH, HEIGHT, graph, containerIds);
+    const redraw = () => drawHiDpi(canvasRef.current, WIDTH, HEIGHT, (ctx) => drawTaylorPanel(ctx, WIDTH, HEIGHT, graph, containerIds));
     redraw();
     return graph.subscribeAll(redraw);
   }, [graph, containerIds]);

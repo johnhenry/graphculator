@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import type { CellGraph } from "@johnhenry/math";
 import { cellIdsCurveTransform, notebookCurveCellId, type CurveTransformOp } from "../lib/cell-ids.ts";
 import { derivativeCurve, differenceCurve, integralCurve, type CurvePoint } from "../lib/curve-transform.ts";
+import { drawHiDpi } from "../lib/hi-dpi-canvas.ts";
 import { drawAxes, drawPolyline, type Viewport } from "../lib/render-path.ts";
 import { useCell } from "../lib/use-cell.ts";
 
@@ -72,27 +73,27 @@ export function NotebookCurveTransformBlock({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
-    const ctx = canvasRef.current?.getContext("2d");
-    if (!ctx) return;
-    ctx.clearRect(0, 0, WIDTH, HEIGHT);
-    if (!result.ok) return;
-    const points = result.runs.flat();
-    if (points.length === 0) return;
-    const xs = points.map((p) => p.x);
-    const ys = points.map((p) => p.y);
-    const xMin = Math.min(...xs);
-    const xMax = Math.max(...xs);
-    const yMin = Math.min(...ys);
-    const yMax = Math.max(...ys);
-    const yPad = Math.max((yMax - yMin) * 0.1, 1e-6);
-    const viewport: Viewport = {
-      xMin: xMin === xMax ? xMin - 1 : xMin,
-      xMax: xMin === xMax ? xMax + 1 : xMax,
-      yMin: yMin - yPad,
-      yMax: yMax + yPad,
-    };
-    drawAxes(ctx, viewport, WIDTH, HEIGHT);
-    for (const run of result.runs) drawPolyline(ctx, run, viewport, WIDTH, HEIGHT, "#7c3aed");
+    drawHiDpi(canvasRef.current, WIDTH, HEIGHT, (ctx) => {
+      ctx.clearRect(0, 0, WIDTH, HEIGHT);
+      if (!result.ok) return;
+      const points = result.runs.flat();
+      if (points.length === 0) return;
+      const xs = points.map((p) => p.x);
+      const ys = points.map((p) => p.y);
+      const xMin = Math.min(...xs);
+      const xMax = Math.max(...xs);
+      const yMin = Math.min(...ys);
+      const yMax = Math.max(...ys);
+      const yPad = Math.max((yMax - yMin) * 0.1, 1e-6);
+      const viewport: Viewport = {
+        xMin: xMin === xMax ? xMin - 1 : xMin,
+        xMax: xMin === xMax ? xMax + 1 : xMax,
+        yMin: yMin - yPad,
+        yMax: yMax + yPad,
+      };
+      drawAxes(ctx, viewport, WIDTH, HEIGHT);
+      for (const run of result.runs) drawPolyline(ctx, run, viewport, WIDTH, HEIGHT, "#7c3aed");
+    });
   }, [result]);
 
   return (

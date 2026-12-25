@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { CellGraph } from "@johnhenry/math";
 import { cellIdsSpaceCurve } from "../lib/cell-ids.ts";
+import { fitRendererToDisplay } from "../lib/hi-dpi-canvas.ts";
 import { sampleSpaceCurve, SPACE_CURVE_PRESETS, type SpaceCurvePoint } from "../lib/sample-space-curve.ts";
 import { DEFAULT_SPACE_CURVE_STATE, decodeSpaceCurveState, encodeSpaceCurveState, type SpaceCurveRowState } from "../lib/space-curve-state.ts";
 import { useCellGraphTools } from "../hooks/use-cell-graph-tools.ts";
@@ -213,7 +214,7 @@ export function SpaceCurvePanel({ cellId = "space-curve-1" }: { cellId?: string 
     cameraRef.current = camera;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-    renderer.setSize(WIDTH, HEIGHT, false);
+    const releaseDisplayFit = fitRendererToDisplay(renderer, WIDTH, HEIGHT, scene, camera);
     container.appendChild(renderer.domElement);
     rendererCanvasRef.current = renderer.domElement;
 
@@ -243,6 +244,7 @@ export function SpaceCurvePanel({ cellId = "space-curve-1" }: { cellId?: string 
 
     return () => {
       cancelAnimationFrame(raf);
+      releaseDisplayFit();
       unsubscribeTheme();
       controls.dispose();
       renderer.dispose();

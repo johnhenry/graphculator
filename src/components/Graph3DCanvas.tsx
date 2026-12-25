@@ -9,6 +9,7 @@ import { renderSurfacePreviewFrame, startSurfaceExportJob } from "../lib/export-
 import { ExportPreviewScrubber } from "./ExportPreviewScrubber.tsx";
 import { VideoExportControls } from "./VideoExportControls.tsx";
 import { collectFreeVars, defaultSliderRange } from "../lib/free-vars.ts";
+import { fitRendererToDisplay } from "../lib/hi-dpi-canvas.ts";
 import { preprocessImplicitMultiplication } from "../lib/implicit-mult.ts";
 import { KeyframeSliderControl } from "./KeyframeSliderControl.tsx";
 import { meshToGeometry, meshToMaterial } from "../lib/mesh-to-geometry.ts";
@@ -396,13 +397,13 @@ export function Graph3DCanvas({
     // `canvas.toBlob()` PNG export (issue #45) called from a later task/
     // click handler can race the next rAF's clear and read back blank. The
     // GPU-memory-retention cost is a second copy of the framebuffer kept
-    // around between frames -- negligible at this canvas's fixed WIDTHxHEIGHT.
+    // around between frames -- negligible at this canvas's size.
     const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-    // `updateStyle=false` -- leaves the canvas's own CSS untouched so the
-    // global `canvas { max-width: 100%; height: auto }` mobile rule can
-    // scale it down; the drawing buffer stays a fixed WIDTH x HEIGHT
-    // regardless, matching PerspectiveCamera's aspect ratio.
-    renderer.setSize(WIDTH, HEIGHT, false);
+    // Laid out at WIDTH x HEIGHT; the drawing buffer is that times the
+    // display's pixel ratio (max 2), so PerspectiveCamera's aspect ratio
+    // still matches and the global `canvas { max-width: 100%; height: auto }`
+    // mobile rule can still scale it down.
+    const releaseDisplayFit = fitRendererToDisplay(renderer, WIDTH, HEIGHT, scene, camera);
     container.appendChild(renderer.domElement);
     rendererCanvasRef.current = renderer.domElement;
 
@@ -436,6 +437,7 @@ export function Graph3DCanvas({
 
     return () => {
       cancelAnimationFrame(raf);
+      releaseDisplayFit();
       unsubscribeTheme();
       controls.dispose();
       renderer.dispose();
