@@ -60,6 +60,7 @@
     "dev": "vite",
     "build": "vite build && tsc --noEmit",
     "start": "node server.js",
+    "backup:data": "node scripts/backup-data.mjs",
     "brand:icons": "node scripts/brand-icons.mjs",
     "test": "node --experimental-strip-types --experimental-loader ./scripts/jsx-test-loader.mjs --experimental-test-module-mocks --test 'src/**/*.test.ts' '*.test.mjs'"
   }

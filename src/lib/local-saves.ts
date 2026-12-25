@@ -7,10 +7,10 @@
  *    everyone -- "Save to gallery" was really "publish to everyone", which
  *    nothing in the UI said. Now saving is private, and publishing to the
  *    shared gallery is a separate, explicit action on the gallery page.
- * 2. **Durability, ironically.** The server DB lives on an unmounted
- *    `data/` dir and is wiped on every deploy; localStorage survives
- *    deploys. Until/unless a storage mount lands, the user's own browser
- *    is genuinely the MORE durable store.
+ * 2. **No server dependency.** A save here works offline and doesn't rely
+ *    on how the server is deployed. The server store only survives a
+ *    redeploy when its data directory (`GRAPHCULATOR_DATA_DIR`) is on a
+ *    persistent mount -- see the README's "Persistent storage" section.
  *
  * Same record shape as the server store (`title`/`kind`/`state`/
  * `createdAt` + a `crypto.randomUUID()` id) so "Publish to shared gallery"

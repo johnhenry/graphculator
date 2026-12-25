@@ -27,9 +27,10 @@ const KIND_CHIP_STYLE = {
  *   short-linked, or explicitly published to the shared gallery below.
  * - **Shared gallery** -- the server store (saved-graphs.ts): one list
  *   visible to everyone who uses this app, populated only by the explicit
- *   "Publish" action here (plus the compiled-in curated seeds). Still
- *   deploy-ephemeral -- no persistent volume is mounted, so published
- *   entries and short links are cleared whenever the app is redeployed.
+ *   "Publish" action here (plus the compiled-in curated seeds). Published
+ *   entries and short links survive a redeploy only when the server's data
+ *   directory is on a persistent mount (README, "Persistent storage"); the
+ *   page text below says they don't, so update it once the mount exists.
  *
  * Reopen hrefs are built from `REOPEN_HREF` for both sections -- a local
  * save and a shared save of the same kind produce the identical URL, and
